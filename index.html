@@ -88,11 +88,19 @@ dialog::backdrop{background:#000a}
 #toast{pointer-events:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--text);color:#10191c;padding:10px 18px;border-radius:8px;z-index:20;max-width:90vw}
 #sMore{display:none}
 @media(max-width:800px),(max-height:520px){
- #sMore{display:inline-block}#stage:not(.more) .ctl>.grp,#stage:not(.more) #sAuto,#stage:not(.more) #sScroll{display:none}
+ #sMore{display:inline-block}#stage:not(.more) .ctl>.extra{display:none}.bar{max-height:72vh;overflow:auto}
  .bar{padding:8px 10px;gap:6px}.ctl{gap:6px}.ctl .primary{min-width:100px}.ctl>button{padding:8px 10px}
  #sheet{padding:14px 14px 30vh}.top{padding:8px 10px}
 }
-@media(max-height:520px){.top{padding:4px 10px}.next{display:none}.ctl .primary{min-height:42px}}
+/* phone held upright: the same controls as on a computer, in fixed rows */
+@media(max-width:800px) and (min-height:521px){
+ .ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .ctl>*{grid-column:span 3}#sPrev,#sPlay,#sNext,#sAuto,#sScroll,#sMore{grid-column:span 2}#sNext{grid-column:5/-1}#sPlay[hidden]~#sNext{grid-column:4/-1}#gCh,#gVol,#gSpeed{grid-column:1/-1}.ctl>.extra{order:1}#gSpeed{order:0}
+ .ctl .primary{min-width:0}.ctl>button:not(.primary){font-size:13.5px;line-height:1.2;padding:6px 4px}
+ .ctl>.grp{justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:2px 2px 2px 9px;min-height:44px}
+ .ctl>.grp button{border-color:transparent;min-width:38px;padding:6px 8px;font-size:18px}.ctl>.grp output{min-width:22px;font-size:16px}#gTone,#gFont{gap:0}#gVol input{flex:1;margin:0 10px}.ctl>.grp select{min-width:0}
+}
+@media(max-height:520px){#stage:not(.more) #gTone,#stage:not(.more) #gFont,#stage:not(.more) #sAuto,#stage:not(.more) #sScroll{display:none}.top{padding:4px 10px}.next{display:none}.ctl .primary{min-height:42px}}
 @media(max-width:800px){
  #app{display:block}#side,#main{height:100%;border:0}
  #app.sel #side,#app:not(.sel) #main{display:none}
@@ -110,16 +118,16 @@ dialog::backdrop{background:#000a}
   <div class="time" id="sTime"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Θέση στο playback"><span id="tEnd">0:00</span></div>
   <div class="ctl">
    <button id="sPrev">Προηγούμενο</button><button id="sPlay" class="primary">Παίξε</button><button id="sNext">Επόμενο</button>
-   <button id="sMore" aria-expanded="false">Ρυθμίσεις</button>
+      <span class="grp" id="gSpeed">Ταχύτητα <button data-sp="-3" aria-label="Πιο αργά">−</button><output id="oSpeed"></output><button data-sp="3" aria-label="Πιο γρήγορα">+</button></span>
+   <span class="grp" id="gTone">Τόνος <button data-tr="-1" aria-label="Μισό τόνο κάτω">−</button><output id="oTr"></output><button data-tr="1" aria-label="Μισό τόνο πάνω">+</button></span>
+   <span class="grp extra" id="gCh" title="Για κάπο, ή αν οι συγχορδίες είναι γραμμένες σε άλλο τόνο από το playback">Μόνο συγχορδίες <button data-ch="-1" aria-label="Συγχορδίες μισό τόνο κάτω">−</button><output id="oCh"></output><button data-ch="1" aria-label="Συγχορδίες μισό τόνο πάνω">+</button></span>
+   <span class="grp" id="gFont">Γράμματα <button data-fs="-2" aria-label="Μικρότερα">−</button><button data-fs="2" aria-label="Μεγαλύτερα">+</button></span>
    <button id="sScroll">Αυτόματο κύλισμα</button>
-   <span class="grp" id="gSpeed">Ταχύτητα <button data-sp="-3" aria-label="Πιο αργά">−</button><output id="oSpeed"></output><button data-sp="3" aria-label="Πιο γρήγορα">+</button></span>
-   <span class="grp">Τόνος <button data-tr="-1" aria-label="Μισό τόνο κάτω">−</button><output id="oTr"></output><button data-tr="1" aria-label="Μισό τόνο πάνω">+</button></span>
-   <span class="grp" id="gCh" title="Για κάπο, ή αν οι συγχορδίες είναι γραμμένες σε άλλο τόνο από το playback">Μόνο συγχορδίες <button data-ch="-1" aria-label="Συγχορδίες μισό τόνο κάτω">−</button><output id="oCh"></output><button data-ch="1" aria-label="Συγχορδίες μισό τόνο πάνω">+</button></span>
-   <span class="grp">Γράμματα <button data-fs="-2" aria-label="Μικρότερα">−</button><button data-fs="2" aria-label="Μεγαλύτερα">+</button></span>
    <button id="sAuto" title="Όταν τελειώνει το τραγούδι, ξεκινά το επόμενο">Συνέχεια στο επόμενο</button>
-   <label class="grp" title="Το επόμενο τραγούδι ξεκινά πάνω στο τέλος αυτού που παίζει">Επικάλυψη <select id="sOver" style="width:auto;padding:6px"></select></label>
-   <label class="grp">Fade <select id="sFade" style="width:auto;padding:6px"></select></label>
-   <label class="grp" id="gVol">Ένταση <input type="range" id="vol" min="0" max="1" step="0.01" style="width:110px"></label>
+   <button id="sMore" aria-expanded="false">Περισσότερα</button>
+   <label class="grp extra" title="Το επόμενο τραγούδι ξεκινά πάνω στο τέλος αυτού που παίζει">Επικάλυψη <select id="sOver" style="width:auto;padding:6px"></select></label>
+   <label class="grp extra">Fade <select id="sFade" style="width:auto;padding:6px"></select></label>
+   <label class="grp extra" id="gVol">Ένταση <input type="range" id="vol" min="0" max="1" step="0.01" style="width:110px"></label>
   </div>
   <div class="next" id="sUp"></div>
  </div>
@@ -565,7 +573,8 @@ $("seek").oninput=()=>{seeking=true;$("tNow").textContent=fmt(+$("seek").value)}
 $("seek").onchange=()=>{au.currentTime=+$("seek").value;seeking=false;level()};
 $("vol").oninput=()=>{lib.vol=+$("vol").value;level()};$("vol").onchange=()=>commit();
 $("sPlay").onclick=toggle;$("sPrev").onclick=()=>step(-1);$("sNext").onclick=()=>step(1);$("sClose").onclick=closeStage;
-$("sMore").onclick=()=>$("sMore").setAttribute("aria-expanded",$("stage").classList.toggle("more"));
+function more(on){$("stage").classList.toggle("more",on);$("sMore").setAttribute("aria-expanded",on);$("sMore").textContent=on?"Λιγότερα":"Περισσότερα";try{localStorage.more=on?1:""}catch{}}
+$("sMore").onclick=()=>more(!$("stage").classList.contains("more"));try{more(!!localStorage.more)}catch{}
 $("sScroll").onclick=()=>{scrolling=!scrolling;ui()};
 $("sFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast("Η πλήρης οθόνη δεν υποστηρίζεται εδώ."));
 $("stage").addEventListener("click",async e=>{const d=e.target.closest("button")?.dataset;if(!d)return;const s=song0();if(!s)return;
