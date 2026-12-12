@@ -86,21 +86,28 @@ dialog::backdrop{background:#000a}
 #plist h3{font-size:14px;color:var(--dim);margin:14px 0 4px}
 #plist button{display:block;width:100%;text-align:left;margin-bottom:4px}
 #toast{pointer-events:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--text);color:#10191c;padding:10px 18px;border-radius:8px;z-index:20;max-width:90vw}
-#sMore{display:none}
+#sMore,.ic,.sh{display:none}
+.ic{width:22px;height:22px;fill:currentColor;pointer-events:none}
+#bar1{display:flex;align-items:center;gap:6px}#bar1 .time{flex:1;min-width:0}#seek{flex:1;min-width:0}
+/* phone: icons, one thin line on top, and every setting in one small panel that can be hidden */
 @media(max-width:800px),(max-height:520px){
- #sMore{display:inline-block}#stage:not(.more) .ctl>.extra{display:none}.bar{max-height:72vh;overflow:auto}
- .bar{padding:8px 10px;gap:6px}.ctl{gap:6px}.ctl .primary{min-width:100px}.ctl>button{padding:8px 10px}
- #sheet{padding:14px 14px 30vh}.top{padding:8px 10px}
+ .ic{display:block}.sh{display:inline}.tx,.lg{display:none}
+ .top{padding:3px 6px;gap:6px}.top button{min-height:38px;width:40px;padding:0;display:grid;place-items:center;border-color:transparent;background:none}
+ .top h2{font-size:16px;line-height:1.25}.top p{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #sheet{padding:10px 12px 30vh}
+ .bar{padding:5px 8px 3px;gap:5px}.time{gap:7px;font-size:13px}
+ #sPrev,#sNext,#sPlay{padding:0;width:40px;min-width:0;min-height:40px;display:grid;place-items:center}#sPlay{width:54px;min-height:44px}#sPlay .ic{width:26px;height:26px}
+ .bar{grid-template-columns:minmax(0,1fr)}.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ctl>*{order:3}#gTone,#gCh,#gSpeed{order:1}#gFont,#gVol{order:2}#stage.slim .ctl{display:none}
+ .ctl>button{min-height:36px;padding:2px 4px;font-size:13px}
+ .ctl>.grp{justify-content:space-between;gap:0;border:1px solid var(--line);border-radius:8px;padding:0 2px 0 9px;min-height:36px;font-size:13px}
+ .ctl>.grp button{border-color:transparent;background:none;min-height:34px;min-width:36px;padding:0;font-size:19px;color:var(--text)}.ctl>.grp output{min-width:24px;font-size:15px}
+ .ctl>.grp select{min-width:0;min-height:30px;padding:2px 4px!important;font-size:13px}
+ #gVol input{flex:1;width:auto!important;min-width:0;margin:0 8px}
+ .next{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;text-align:left}#sUp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #sMore{display:flex;align-items:center;gap:2px;flex:none;min-height:32px;padding:0 4px 0 10px;font-size:13px;background:none;border-color:transparent;color:var(--text)}
+ #sMore .ic{width:20px;height:20px}#stage.slim #sMore .ic{transform:rotate(180deg)}
 }
-/* phone held upright: the same controls as on a computer, in fixed rows */
-@media(max-width:800px) and (min-height:521px){
- .ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
- .ctl>*{grid-column:span 3}#sPrev,#sPlay,#sNext,#sAuto,#sScroll,#sMore{grid-column:span 2}#sNext{grid-column:5/-1}#sPlay[hidden]~#sNext{grid-column:4/-1}#gCh,#gVol,#gSpeed{grid-column:1/-1}.ctl>.extra{order:1}#gSpeed{order:0}
- .ctl .primary{min-width:0}.ctl>button:not(.primary){font-size:13.5px;line-height:1.2;padding:6px 4px}
- .ctl>.grp{justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:2px 2px 2px 9px;min-height:44px}
- .ctl>.grp button{border-color:transparent;min-width:38px;padding:6px 8px;font-size:18px}.ctl>.grp output{min-width:22px;font-size:16px}#gTone,#gFont{gap:0}#gVol input{flex:1;margin:0 10px}.ctl>.grp select{min-width:0}
-}
-@media(max-height:520px){#stage:not(.more) #gTone,#stage:not(.more) #gFont,#stage:not(.more) #sAuto,#stage:not(.more) #sScroll{display:none}.top{padding:4px 10px}.next{display:none}.ctl .primary{min-height:42px}}
+@media(max-height:520px){.ctl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:800px){
  #app{display:block}#side,#main{height:100%;border:0}
  #app.sel #side,#app:not(.sel) #main{display:none}
@@ -112,24 +119,23 @@ dialog::backdrop{background:#000a}
 <body>
 <div id="app"><nav id="side"></nav><main id="main"></main></div>
 <section id="stage" hidden>
- <div class="top"><button id="sClose">Πίσω</button><div><h2 id="sTitle"></h2><p id="sInfo"></p></div><button id="sFull">Πλήρης οθόνη</button></div>
+ <div class="top"><button id="sClose" aria-label="Πίσω"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg><span class="tx">Πίσω</span></button><div><h2 id="sTitle"></h2><p id="sInfo"></p></div><button id="sFull" aria-label="Πλήρης οθόνη"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v2H7v3H5zm9 0h5v5h-2V7h-3zM5 14h2v3h3v2H5zm12 0h2v5h-5v-2h3z"/></svg><span class="tx">Πλήρης οθόνη</span></button></div>
  <div id="sheet" tabindex="0"></div>
  <div class="bar">
-  <div class="time" id="sTime"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Θέση στο playback"><span id="tEnd">0:00</span></div>
+  <div id="bar1"><div class="time" id="sTime"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Θέση στο playback"><span id="tEnd">0:00</span></div></div>
   <div class="ctl">
-   <button id="sPrev">Προηγούμενο</button><button id="sPlay" class="primary">Παίξε</button><button id="sNext">Επόμενο</button>
+   <button id="sPrev" aria-label="Προηγούμενο"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zm13 0v14L9.5 12z"/></svg><span class="tx">Προηγούμενο</span></button><button id="sPlay" class="primary"></button><button id="sNext" aria-label="Επόμενο"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg><span class="tx">Επόμενο</span></button>
       <span class="grp" id="gSpeed">Ταχύτητα <button data-sp="-3" aria-label="Πιο αργά">−</button><output id="oSpeed"></output><button data-sp="3" aria-label="Πιο γρήγορα">+</button></span>
    <span class="grp" id="gTone">Τόνος <button data-tr="-1" aria-label="Μισό τόνο κάτω">−</button><output id="oTr"></output><button data-tr="1" aria-label="Μισό τόνο πάνω">+</button></span>
-   <span class="grp extra" id="gCh" title="Για κάπο, ή αν οι συγχορδίες είναι γραμμένες σε άλλο τόνο από το playback">Μόνο συγχορδίες <button data-ch="-1" aria-label="Συγχορδίες μισό τόνο κάτω">−</button><output id="oCh"></output><button data-ch="1" aria-label="Συγχορδίες μισό τόνο πάνω">+</button></span>
+   <span class="grp extra" id="gCh" title="Για κάπο, ή αν οι συγχορδίες είναι γραμμένες σε άλλο τόνο από το playback"><span><span class="lg">Μόνο συγχορδίες</span><span class="sh">Συγχορδίες</span></span> <button data-ch="-1" aria-label="Συγχορδίες μισό τόνο κάτω">−</button><output id="oCh"></output><button data-ch="1" aria-label="Συγχορδίες μισό τόνο πάνω">+</button></span>
    <span class="grp" id="gFont">Γράμματα <button data-fs="-2" aria-label="Μικρότερα">−</button><button data-fs="2" aria-label="Μεγαλύτερα">+</button></span>
    <button id="sScroll">Αυτόματο κύλισμα</button>
    <button id="sAuto" title="Όταν τελειώνει το τραγούδι, ξεκινά το επόμενο">Συνέχεια στο επόμενο</button>
-   <button id="sMore" aria-expanded="false">Περισσότερα</button>
    <label class="grp extra" title="Το επόμενο τραγούδι ξεκινά πάνω στο τέλος αυτού που παίζει">Επικάλυψη <select id="sOver" style="width:auto;padding:6px"></select></label>
    <label class="grp extra">Fade <select id="sFade" style="width:auto;padding:6px"></select></label>
    <label class="grp extra" id="gVol">Ένταση <input type="range" id="vol" min="0" max="1" step="0.01" style="width:110px"></label>
   </div>
-  <div class="next" id="sUp"></div>
+  <div class="next"><span id="sUp"></span><button id="sMore" aria-expanded="true"><span id="sMoreT">Κρύψε</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6-1.4-1.4L12 12.2 7.4 7.6z"/></svg></button></div>
  </div>
 </section>
 <dialog id="picker"><h3 id="pTitle">Πρόσθεσε τραγούδια</h3><br><input id="pq" type="search" placeholder="Ψάξε τίτλο ή καλλιτέχνη" aria-label="Αναζήτηση"><div id="plist"></div><button id="pDone" class="primary">Τέλος</button></dialog>
@@ -515,7 +521,7 @@ async function measureAll(){ // in the background, but never while music plays
  preparing=false;note("")}
 
 /* ---------- stage ---------- */
-const PLAYERS=[$("au"),$("au2")];let au=PLAYERS[0],tail=null,Q=null,qi=0,url=null,tok=0,scrolling=false,pos=0,armed=0,seeking=false,lock=null,prep=false;
+const PHONE=matchMedia("(max-width:800px),(max-height:520px)"),PLAYERS=[$("au"),$("au2")];let au=PLAYERS[0],tail=null,Q=null,qi=0,url=null,tok=0,scrolling=false,pos=0,armed=0,seeking=false,lock=null,prep=false;
 const song=()=>lib.songs[Q.songs[qi]];
 async function wake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}}
 function stage(list,i){Q=list;$("stage").hidden=false;$("app").inert=true;wake();show(i)}
@@ -529,7 +535,7 @@ async function show(i,play,keepTail){
  draw();$("sheet").scrollTop=0;$("sheet").focus();
  const nx=lib.songs[Q.songs[i+1]];$("sUp").textContent=nx?"Επόμενο: "+nx.title:"Τελευταίο τραγούδι";
  $("sPrev").disabled=i===0;$("sNext").disabled=!nx;
- const has=playable(s);if(s.audio&&!has)toast("Το playback δεν είναι σε αυτή τη συσκευή.");$("sTime").hidden=$("gVol").hidden=$("sPlay").hidden=$("gCh").hidden=!has;$("gSpeed").hidden=has;
+ const has=playable(s);if(s.audio&&!has)toast("Το playback δεν είναι σε αυτή τη συσκευή.");$("sTime").hidden=$("gVol").hidden=$("gCh").hidden=!has;$("sPlay").hidden=!has&&!PHONE.matches;$("gSpeed").hidden=has;
  $("seek").value=0;$("tNow").textContent="0:00";$("tEnd").textContent=has?fmt(s.audio.dur):"";$("vol").value=lib.vol??1;level();
  scrolling=has;ui();
  if(has)await cue(t,0,play);
@@ -546,7 +552,7 @@ let retuneT;
 function retune(){const at=url?au.currentTime:+$("seek").value,t=++tok;stopTail();unload();prep=true;ui();clearTimeout(retuneT);retuneT=setTimeout(()=>{if(t===tok)cue(t,at)},500)}
 function draw(){const s=song();$("sheet").style.fontSize=lib.font+"px";$("sheet").innerHTML=(s.notes?`<div class="note">${esc(s.notes)}</div>`:"")+(s.text.trim()?sheetHtml(s.text,s.tr):'<p class="empty">Δεν έχει στίχους ακόμα.</p>');const sg=n=>(n>0?"+":"")+n;$("oTr").textContent=sg(s.audio?s.ptr||0:s.tr);$("oCh").textContent=sg(wrap(s.tr-(s.ptr||0)));
  $("sInfo").textContent=[`${qi+1} από ${Q.songs.length}`,s.artist,s.key&&"τόνος "+trans(s.key,s.tr)].filter(Boolean).join(" · ");$("oSpeed").textContent=s.speed}
-function ui(){$("sPlay").textContent=prep?"Ετοιμάζω…":au.paused?"Παίξε":"Παύση";$("sPlay").disabled=prep;$("sScroll").classList.toggle("on",scrolling);$("sScroll").setAttribute("aria-pressed",scrolling);$("sAuto").classList.toggle("on",!!Q?.auto);$("sAuto").setAttribute("aria-pressed",!!Q?.auto);$("sFade").value=Q?.fade||0;$("sOver").value=Q?.over||0}
+function ui(){const run=Q&&!playable(song())?scrolling:!au.paused,say=prep?"Ετοιμάζω…":run?"Παύση":"Παίξε";$("sPlay").innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${prep?"M4 10.5h3v3H4zm6.5 0h3v3h-3zm6.5 0h3v3h-3z":run?"M6 5h4v14H6zm8 0h4v14h-4z":"M7 4.5v15L20 12z"}"/></svg><span class="tx">${say}</span>`;$("sPlay").setAttribute("aria-label",say);$("sPlay").disabled=prep;$("sScroll").classList.toggle("on",scrolling);$("sScroll").setAttribute("aria-pressed",scrolling);$("sAuto").classList.toggle("on",!!Q?.auto);$("sAuto").setAttribute("aria-pressed",!!Q?.auto);$("sFade").value=Q?.fade||0;$("sOver").value=Q?.over||0}
 $("sFade").innerHTML=$("sOver").innerHTML=fadeOptions(0);
 function level(){ // one volume for all songs, times the equal-loudness gain, shaped by the fade at the start and the end of the track
  if(!Q)return;
@@ -573,8 +579,10 @@ $("seek").oninput=()=>{seeking=true;$("tNow").textContent=fmt(+$("seek").value)}
 $("seek").onchange=()=>{au.currentTime=+$("seek").value;seeking=false;level()};
 $("vol").oninput=()=>{lib.vol=+$("vol").value;level()};$("vol").onchange=()=>commit();
 $("sPlay").onclick=toggle;$("sPrev").onclick=()=>step(-1);$("sNext").onclick=()=>step(1);$("sClose").onclick=closeStage;
-function more(on){$("stage").classList.toggle("more",on);$("sMore").setAttribute("aria-expanded",on);$("sMore").textContent=on?"Λιγότερα":"Περισσότερα";try{localStorage.more=on?1:""}catch{}}
-$("sMore").onclick=()=>more(!$("stage").classList.contains("more"));try{more(!!localStorage.more)}catch{}
+function panel(open){$("stage").classList.toggle("slim",!open);$("sMore").setAttribute("aria-expanded",open);$("sMoreT").textContent=open?"Κρύψε":"Ρυθμίσεις";try{localStorage.panel=open?"":"slim"}catch{}}
+$("sMore").onclick=()=>panel($("stage").classList.contains("slim"));try{panel(localStorage.panel!=="slim")}catch{panel(true)}
+function place(){(PHONE.matches?$("bar1"):$("stage").querySelector(".ctl")).prepend($("sPrev"),$("sPlay"),$("sNext"));if(Q)$("sPlay").hidden=!playable(song())&&!PHONE.matches}
+PHONE.onchange=place;place();
 $("sScroll").onclick=()=>{scrolling=!scrolling;ui()};
 $("sFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast("Η πλήρης οθόνη δεν υποστηρίζεται εδώ."));
 $("stage").addEventListener("click",async e=>{const d=e.target.closest("button")?.dataset;if(!d)return;const s=song0();if(!s)return;
