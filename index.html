@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10191c">
+<title>Τα τραγούδια μου</title>
+<style>
+:root{--bg:#10191c;--panel:#172428;--line:#2b3d42;--text:#eef2ee;--dim:#9fb0b1;--chord:#ffcf5a;--go:#58c99a;--bad:#ff8d7e;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:42px;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--chord);outline-offset:2px}
+.primary{background:var(--go);border-color:var(--go);color:#08231a;font-weight:600}
+.quiet{background:none;border-color:transparent;color:var(--dim)}
+.danger{color:var(--bad)}
+input,select,textarea{background:#0c1315;border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+h1,h2,h3{margin:0;line-height:1.2}
+#app{display:grid;grid-template-columns:270px 1fr;height:100%}
+#side{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;overflow:auto;display:flex;flex-direction:column;gap:22px}
+#side h1{font-size:21px;padding:0 8px}
+#side h2{font-size:14px;color:var(--dim);font-weight:600;display:flex;justify-content:space-between;align-items:center;padding-left:8px}
+.nav{display:flex;width:100%;justify-content:space-between;gap:8px;background:none;border-color:transparent;text-align:left}
+.nav span:last-child{color:var(--dim)}
+.nav.on{background:#24383d}
+.foot{margin-top:auto;display:grid;gap:6px}
+#main{overflow:auto;padding:26px clamp(14px,4vw,48px)}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.head h2{font-size:28px;margin-right:auto;overflow-wrap:anywhere}
+.sub{color:var(--dim);margin:0 0 18px}
+.check{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.check input{width:20px;height:20px}
+.row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;background:var(--bg)}
+.row.drag{background:#24383d}
+.grip{touch-action:none;cursor:grab;min-width:52px;padding:8px;color:var(--dim);background:none;border-color:transparent;font-variant-numeric:tabular-nums}
+.open{flex:1;min-width:0;text-align:left;background:none;border-color:transparent}
+.open b{display:block;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.open small{color:var(--dim);font-size:14px}
+.open small.none{color:var(--bad)}
+.brow{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.brow span{overflow-wrap:anywhere}.brow small{grid-column:2;color:var(--dim)}
+.opts{display:flex;flex-wrap:wrap;gap:0 28px}
+.empty{color:var(--dim);padding:30px 0;max-width:52ch}
+.back{display:none}
+/* editor */
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.form{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+label>span{display:block;color:var(--dim);font-size:14px;margin-bottom:4px}
+textarea{min-height:44vh;font:15px/1.5 Consolas,monospace;white-space:pre;overflow:auto;resize:vertical}
+.hint{font-size:14px;color:var(--dim);margin:0}
+.preview{border-left:1px solid var(--line);padding-left:24px;font-size:18px;min-width:0}
+/* sheet */
+.ln{min-height:1.2em}
+.ln.sec{color:var(--go);font-weight:600;margin-top:.5em}
+.w{display:inline-block;white-space:pre;vertical-align:bottom}
+.s{display:inline-block;vertical-align:bottom}
+.s i{display:block;font-style:normal;font-weight:700;color:var(--chord);font-size:.88em;line-height:1.25;padding-right:.35em;min-height:1.25em}
+.s span{display:block;line-height:1.35;min-height:1.35em}
+/* stage */
+#stage{position:fixed;inset:0;background:#0a0f11;display:flex;flex-direction:column;z-index:5}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.top div{flex:1;min-width:0}
+.top h2{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top p{margin:0;color:var(--dim);font-size:14px}
+#sheet{flex:1;overflow:auto;padding:20px clamp(16px,5vw,70px) 30vh}
+.note{border-left:3px solid var(--go);padding-left:12px;margin-bottom:18px;white-space:pre-wrap}
+.bar{border-top:1px solid var(--line);background:var(--panel);padding:10px 16px;display:grid;gap:8px}
+.time{display:flex;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;accent-color:var(--go);height:26px;border:0;background:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.ctl .primary{min-width:130px;font-size:18px;min-height:52px}
+.grp{display:flex;align-items:center;gap:4px;color:var(--dim);font-size:14px}
+.grp button{padding:6px 12px}
+.grp output{min-width:28px;text-align:center;color:var(--text)}
+.on{border-color:var(--go)}
+.next{text-align:center;color:var(--dim);font-size:15px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(560px,94vw);max-height:86vh;padding:20px}
+dialog::backdrop{background:#000a}
+#plist{max-height:52vh;overflow:auto;margin:12px 0}
+#plist h3{font-size:14px;color:var(--dim);margin:14px 0 4px}
+#plist button{display:block;width:100%;text-align:left;margin-bottom:4px}
+#toast{pointer-events:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--text);color:#10191c;padding:10px 18px;border-radius:8px;z-index:20;max-width:90vw}
+#sMore{display:none}
+@media(max-width:800px),(max-height:520px){
+ #sMore{display:inline-block}#stage:not(.more) .ctl>.grp,#stage:not(.more) #sAuto,#stage:not(.more) #sScroll{display:none}
+ .bar{padding:8px 10px;gap:6px}.ctl{gap:6px}.ctl .primary{min-width:100px}.ctl>button{padding:8px 10px}
+ #sheet{padding:14px 14px 30vh}.top{padding:8px 10px}
+}
+@media(max-height:520px){.top{padding:4px 10px}.next{display:none}.ctl .primary{min-height:42px}}
+@media(max-width:800px){
+ #app{display:block}#side,#main{height:100%;border:0}
+ #app.sel #side,#app:not(.sel) #main{display:none}
+ .back{display:inline-block}.edit{grid-template-columns:1fr}.preview{border:0;padding:0}
+ .row .txt{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"><nav id="side"></nav><main id="main"></main></div>
+<section id="stage" hidden>
+ <div class="top"><button id="sClose">Πίσω</button><div><h2 id="sTitle"></h2><p id="sInfo"></p></div><button id="sFull">Πλήρης οθόνη</button></div>
+ <div id="sheet" tabindex="0"></div>
+ <div class="bar">
+  <div class="time" id="sTime"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Θέση στο playback"><span id="tEnd">0:00</span></div>
+  <div class="ctl">
+   <button id="sPrev">Προηγούμενο</button><button id="sPlay" class="primary">Παίξε</button><button id="sNext">Επόμενο</button>
+   <button id="sMore" aria-expanded="false">Ρυθμίσεις</button>
+   <button id="sScroll">Αυτόματο κύλισμα</button>
+   <span class="grp" id="gSpeed">Ταχύτητα <button data-sp="-3" aria-label="Πιο αργά">−</button><output id="oSpeed"></output><button data-sp="3" aria-label="Πιο γρήγορα">+</button></span>
+   <span class="grp">Τόνος <button data-tr="-1" aria-label="Μισό τόνο κάτω">−</button><output id="oTr"></output><button data-tr="1" aria-label="Μισό τόνο πάνω">+</button></span>
+   <span class="grp" id="gCh" title="Για κάπο, ή αν οι συγχορδίες είναι γραμμένες σε άλλο τόνο από το playback">Μόνο συγχορδίες <button data-ch="-1" aria-label="Συγχορδίες μισό τόνο κάτω">−</button><output id="oCh"></output><button data-ch="1" aria-label="Συγχορδίες μισό τόνο πάνω">+</button></span>
+   <span class="grp">Γράμματα <button data-fs="-2" aria-label="Μικρότερα">−</button><button data-fs="2" aria-label="Μεγαλύτερα">+</button></span>
+   <button id="sAuto" title="Όταν τελειώνει το τραγούδι, ξεκινά το επόμενο">Συνέχεια στο επόμενο</button>
+   <label class="grp" title="Το επόμενο τραγούδι ξεκινά πάνω στο τέλος αυτού που παίζει">Επικάλυψη <select id="sOver" style="width:auto;padding:6px"></select></label>
+   <label class="grp">Fade <select id="sFade" style="width:auto;padding:6px"></select></label>
+   <label class="grp" id="gVol">Ένταση <input type="range" id="vol" min="0" max="1" step="0.01" style="width:110px"></label>
+  </div>
+  <div class="next" id="sUp"></div>
+ </div>
+</section>
+<dialog id="picker"><h3 id="pTitle">Πρόσθεσε τραγούδια</h3><br><input id="pq" type="search" placeholder="Ψάξε τίτλο ή καλλιτέχνη" aria-label="Αναζήτηση"><div id="plist"></div><button id="pDone" class="primary">Τέλος</button></dialog>
+<dialog id="bulk" style="width:min(820px,94vw)"><h3>Πρόσθεσε πολλά playback</h3>
+ <p class="hint" style="margin:8px 0 12px">Έλεγξε ότι κάθε αρχείο πάει στο σωστό τραγούδι και μετά πάτα «Βάλε τα».</p>
+ <div id="bRows" style="max-height:52vh;overflow:auto"></div><p id="bMsg" role="status" style="min-height:1.5em"></p>
+ <button class="primary" id="bGo">Βάλε τα</button> <button id="bNo">Κλείσιμο</button></dialog>
+<input type="file" id="bIn" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+<dialog id="paster"><h3>Επικόλληση τραγουδιού</h3>
+ <ol id="pHow"><li>Άνοιξε τη σελίδα του τραγουδιού στο kithara.to.</li><li>Πάτα Ctrl+A και μετά Ctrl+C.</li><li>Γύρισε εδώ και πάτα Ctrl+V.</li></ol>
+ <textarea id="pBox" style="min-height:90px;height:90px" placeholder="Πάτα εδώ και μετά Ctrl+V" aria-label="Κουτί επικόλλησης"></textarea>
+ <p id="pMsg" role="status" style="min-height:3em"></p><button id="pAsIs" hidden>Βάλε το όπως είναι</button> <button id="pClose">Κλείσιμο</button></dialog>
+<dialog id="namer"><form method="dialog"><h3 id="nTitle"></h3><br><input id="nIn" aria-label="Όνομα" maxlength="80"><br><br><button class="primary" value="ok">Εντάξει</button> <button value="" formnovalidate type="button" id="nNo">Άκυρο</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+<audio id="au" preload="auto"></audio><audio id="au2" preload="auto"></audio>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const fmt=s=>isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"–";
+const count=n=>n===1?"1 τραγούδι":n+" τραγούδια";
+let toastT;
+function toast(m){$("toast").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,3500)}
+
+/* ---------- storage ---------- */
+let db,lib,view=null,dirty=false;
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function openDb(){const r=indexedDB.open("tragoudia",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("audio")};return req(r)}
+const readLib=()=>req(db.transaction("kv").objectStore("kv").get("lib"));
+const getAudio=id=>req(db.transaction("audio").objectStore("audio").get(id));
+const ME=uid(); // this tab
+async function commit(audioWork){
+ lib.rev++;lib.by=ME;
+ try{
+  await new Promise((ok,no)=>{const t=db.transaction(["kv","audio"],"readwrite");let stale=false;t.oncomplete=ok;t.onerror=t.onabort=()=>no(stale?new Error("η εφαρμογή άλλαξε σε άλλη καρτέλα. Κλείσε την άλλη και κάνε την αλλαγή ξανά."):t.error);
+   const kv=t.objectStore("kv"),g=kv.get("lib");g.onsuccess=()=>{if(g.result&&g.result.rev>=lib.rev&&g.result.by!==ME){stale=true;t.abort();return}kv.put(lib,"lib");if(audioWork)audioWork(t.objectStore("audio"))}});
+  return true;
+ }catch(e){lib=await readLib()||lib;toast("Δεν αποθηκεύτηκε: "+(e?.name==="QuotaExceededError"?"δεν υπάρχει αρκετός χώρος στον δίσκο.":e?.message||e));return false}
+}
+
+/* ---------- chords ---------- */
+const CH=/^\(?[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|m|M|\d|[+°ø#b\-()])*(?:\/[A-G][#b♯♭]?)?\)?$/;
+const ONE="[A-G][#b♯♭]?(?:maj|min|dim|aug|sus|add|m|M|\\d|[+°ø#b])*(?:\\/[A-G][#b♯♭]?)?",JOINED=new RegExp("^(?:"+ONE+"){2,4}$");
+const FILL=/^(?:\||-|–|\/|%|x\d+|\d+x|N\.?C\.?)$/i;
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11},NAMES=["C","C#","D","Eb","E","F","F#","G","G#","A","Bb","B"];
+const GR={"Α":"A","Β":"B","Ε":"E"}; // Greek capitals typed inside [ ]
+const latin=c=>c.trim().replace(/^[ΑΒΕ]/,x=>GR[x]).replace(/\/([ΑΒΕ])/,(_,x)=>"/"+GR[x]).replace(/μ/g,"m");
+function trans(c,n){return n?c.replace(/(^|\/|\()([A-G])([#b♯♭]?)/g,(_,p,r,a)=>p+NAMES[(((NOTE[r]+(a==="#"||a==="♯"?1:a?-1:0)+n)%12)+12)%12]):c}
+function isChordLine(l){const t=l.trim().split(/\s+/);return t.some(x=>CH.test(x))&&t.every(x=>CH.test(x)||FILL.test(x)||JOINED.test(x))}
+const chordTokens=l=>[...l.matchAll(/\S+/g)].flatMap(m=>CH.test(m[0])||!JOINED.test(m[0])?[m]:[...m[0].matchAll(new RegExp(ONE,"g"))].map(x=>({0:x[0],index:m.index+x.index})));
+function lineHtml(segs){ // segs: [chord|null, text]; keeps words whole when the line wraps
+ if(!segs.some(s=>s[0]))return `<div class="ln">${esc(segs.map(s=>s[1]).join(""))}</div>`;
+ let h="",word="";
+ const flush=()=>{if(word)h+=`<span class="w">${word}</span>`;word=""};
+ for(const [c,t] of segs){
+  const parts=t.match(/\S*\s+|\S+/g)||[""];
+  parts.forEach((p,i)=>{word+=`<span class="s"><i>${i?"":esc(c||"")}</i><span>${esc(p)}</span></span>`;if(/\s$/.test(p)||p==="")flush()});
+ }
+ flush();return `<div class="ln">${h}</div>`;
+}
+function sheetHtml(text,n){
+ const L=(text||"").replace(/\r/g,"").replace(/\t/g,"    ").split("\n");let out="";
+ for(let i=0;i<L.length;i++){
+  const l=L[i];
+  if(!l.trim()){out+='<div class="ln"></div>';continue}
+  const sec=l.trim().match(/^\[([^\]]+)\]:?$/);
+  if(sec&&!CH.test(latin(sec[1]))){out+=`<div class="ln sec">${esc(sec[1])}</div>`;continue}
+  if(isChordLine(l)){
+   const nx=L[i+1],has=nx&&nx.trim()&&!isChordLine(nx)&&!/\[[^\]]+\]/.test(nx);
+   const tk=chordTokens(l);
+   if(!has){out+=lineHtml(tk.map(m=>[trans(m[0],n),"  "]));continue}
+   const segs=[];if(tk[0].index>0)segs.push([null,nx.slice(0,tk[0].index)]);
+   tk.forEach((m,k)=>{const e=k+1<tk.length?tk[k+1].index:undefined;let t=nx.slice(m.index,e);if(!t)t=" ";segs.push([trans(m[0],n),t])});
+   out+=lineHtml(segs.filter(s=>s[0]||s[1]));i++;continue;
+  }
+  const segs=[];let ch=null,buf="",last=0;
+  for(const m of l.matchAll(/\[([^\]]+)\]/g)){
+   const c=latin(m[1]);if(!CH.test(c))continue;
+   buf+=l.slice(last,m.index);if(ch||buf)segs.push([ch,buf||" "]);buf="";ch=trans(c,n);last=m.index+m[0].length;
+  }
+  buf+=l.slice(last);if(ch||buf)segs.push([ch,buf||" "]);
+  out+=lineHtml(segs);
+ }
+ return out;
+}
+
+/* ---------- paste a song: takes a whole copied kithara.to page and keeps only the song ---------- */
+function parsePage(raw){
+ const L=raw.replace(/\r/g,"").replace(/ /g," ").split("\n"),by=L.findIndex(l=>/^\s*Από:/.test(l));if(by<2)return null;
+ let h=by-1;while(h>0&&(!L[h].trim()||/^(Μουσική|Στίχοι|Σύνθεση)[^:]*:/.test(L[h])))h--;
+ const artist=L[h].trim();h--;while(h>0&&!L[h].trim())h--;const title=L[h].trim().replace(/\.$/,"");
+ const end=L.findIndex((l,i)=>i>by&&/^(Λάθος video;|\(\*\) Η τονικότητα|Αξιολογήστε την παραπάνω)/.test(l.trim()));
+ if(!title||!artist||end<0)return null;
+ let i=by+1,key="",notes="";
+ for(;i<end&&i<by+5&&L[i].trim()&&!isChordLine(L[i]);i++){const l=L[i].trim();if(!key&&/^[A-G][#b]? \S/.test(l))key=l.replace(/\s*\(\*\)$/,"");else if(/\(\d+\/\d+\)/.test(l))notes=l;else break}
+ const text=L.slice(i,end).map(l=>l.trimEnd()).join("\n").replace(/^\n+|\n+$/g,"").replace(/\n{3,}/g,"\n\n");
+ return text?{title,artist,key,notes,text}:null;
+}
+const bare=s=>norm(s).replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const homeFolder=()=>view?.t==="f"&&cur()||lib.folders.find(f=>norm(f.name).includes("λαικα"))||lib.folders[0];
+let pRaw="";
+function pasteMsg(m,bad,asIs){$("pMsg").textContent=m;$("pMsg").style.color=bad?"var(--bad)":"var(--go)";$("pAsIs").hidden=!asIs}
+function openPaster(){if(!homeFolder()){toast("Φτιάξε πρώτα έναν φάκελο.");return false}
+ $("pBox").value="";pasteMsg("");if(!$("paster").open)$("paster").showModal();$("pBox").focus();return true}
+async function addPasted(data){ // data: the clipboard contents of a paste event
+ const raw=data?.getData("text/plain")||"";pRaw=raw;
+ if(!raw.trim()){pasteMsg([...(data?.types||[])].includes("Files")?"Έχεις αντιγράψει εικόνα, όχι κείμενο. Στη σελίδα του τραγουδιού πάτα Ctrl+A και Ctrl+C, όχι στιγμιότυπο οθόνης.":"Δεν έχεις αντιγράψει κείμενο. Κάνε ένα κλικ μέσα στη σελίδα του τραγουδιού και πάτα Ctrl+A και Ctrl+C.",true);return}
+ const p=parsePage(raw),f=homeFolder();
+ if(!p){pasteMsg("Αυτό δεν μοιάζει με ολόκληρη σελίδα τραγουδιού από το kithara.to. Άνοιξε το ίδιο το τραγούδι, όχι τη λίστα του τραγουδιστή, και δοκίμασε ξανά.",true,true);return}
+ if(Object.values(lib.songs).some(s=>bare(s.title)===bare(p.title)&&bare(s.artist)===bare(p.artist))&&!confirm(`Έχεις ήδη το «${p.title}». Να μπει και δεύτερη φορά;`)){pasteMsg(`Δεν μπήκε δεύτερη φορά: ${p.title}`);return}
+ const s={tr:0,ptr:0,speed:12,vol:1,audio:null,...p,id:uid()};lib.songs[s.id]=s;f.songs.push(s.id);
+ if(await commit()){if(!view)view={t:"f",id:f.id};render();pasteMsg(`Μπήκε στον φάκελο «${f.name}»: ${s.title}. Αντίγραψε το επόμενο και κάνε ξανά επικόλληση.`)}
+ else pasteMsg("Δεν αποθηκεύτηκε. Δοκίμασε ξανά.",true);
+}
+if(matchMedia("(pointer:coarse)").matches&&!matchMedia("(any-pointer:fine)").matches){
+ $("pHow").innerHTML="<li>Άνοιξε τη σελίδα του τραγουδιού στο kithara.to.</li><li>Κράτα πατημένη μια λέξη, πάτα «Επιλογή όλων» και μετά «Αντιγραφή».</li><li>Γύρισε εδώ, κράτα πατημένο το κουτί και πάτα «Επικόλληση».</li>";
+ $("pBox").placeholder="Κράτα πατημένο εδώ για επικόλληση"}
+$("pBox").oninput=()=>{const t=$("pBox").value;if(t.length<40)return;$("pBox").value="";addPasted({types:["text/plain"],getData:()=>t})};
+$("pClose").onclick=()=>$("paster").close();
+$("pAsIs").onclick=()=>{$("paster").close();if(!view){const f=homeFolder();view={t:"f",id:f.id};render()}editor(null,{text:pRaw.replace(/\r/g,"")});dirty=true};
+document.addEventListener("paste",e=>{if(!lib||Q)return;const typing=e.target.matches?.("input,textarea");
+ if($("paster").open){e.preventDefault();addPasted(e.clipboardData);$("pBox").focus();return}
+ if($("eSave")){const p=parsePage(e.clipboardData?.getData("text/plain")||"");if(!p)return;e.preventDefault();
+  $("eX").value=p.text;for(const [k,v] of [["eT",p.title],["eA",p.artist],["eK",p.key],["eN",p.notes]])if(!$(k).value)$(k).value=v;$("eX").dispatchEvent(new Event("input",{bubbles:true}));return}
+ if(typing||document.querySelector("dialog[open]"))return;e.preventDefault();if(openPaster())addPasted(e.clipboardData)});
+/* ---------- many playbacks at once: match file names to songs, in Greek or greeklish ---------- */
+const NOISE=new Set("karaoke karaoki καραοκε playback backing track instrumental official video audio lyrics live hq hd mp3 wav version cover remastered greek".split(" "));
+function sound(w){ // rough spelling by sound, so that Υπάρχω = yparxo = iparho
+ const G={α:"a",β:"v",γ:"g",δ:"d",ε:"e",ζ:"z",η:"i",θ:"8",ι:"i",κ:"k",λ:"l",μ:"m",ν:"n",ξ:"ks",ο:"o",π:"p",ρ:"r",σ:"s",ς:"s",τ:"t",υ:"y",φ:"f",χ:"h",ψ:"ps",ω:"o"};
+ return w.replace(/[α-ως]/g,c=>G[c]||c).replace(/th/g,"8").replace(/ph/g,"f").replace(/ch|ks|x/g,"h").replace(/w/g,"o").replace(/o[uy]/g,"U").replace(/([ae])[uy]/g,"$1f").replace(/ai/g,"e").replace(/[eo]i/g,"i").replace(/y/g,"i").replace(/mp|b|v/g,"f").replace(/nt/g,"d").replace(/g[kg]/g,"g").replace(/U/g,"u").replace(/(.)\1+/g,"$1")}
+const words=s=>bare(s).split(" ").filter(w=>w&&!NOISE.has(w)&&!/^\d+$/.test(w)).map(sound);
+function near(a,b){if(a===b)return true;const m=Math.min(a.length,b.length),max=m>=8?2:m>=4?1:0;if(!max||Math.abs(a.length-b.length)>max)return false;
+ let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]<=max}
+const size=a=>a.reduce((n,w)=>n+w.length,0);
+function fit(file,s){ // 1 = every word of the title is there and nothing unexplained is left over
+ const F=words(file.replace(/\.[^.]+$/,"").replace(/_/g," ")),T=words(s.title),A=words(s.artist);if(!T.length||!F.length)return 0;
+ const left=[...F],take=w=>{const i=left.findIndex(x=>near(x,w));if(i<0)return 0;left.splice(i,1);return w.length};
+ const t=T.reduce((n,w)=>n+take(w),0)/size(T),a=A.length?A.reduce((n,w)=>n+take(w),0)/size(A):0;
+ return t<.8?0:t-.3*size(left)/size(F)+.15*a}
+let bFiles=[];
+function matchFiles(files){
+ const songs=Object.values(lib.songs),pairs=[],pick=files.map(()=>null);
+ files.forEach((f,i)=>{const r=songs.map(s=>[fit(f.name,s),s]).sort((a,b)=>b[0]-a[0]);if(r[0]&&r[0][0]>=.85&&!(r[1]&&r[0][0]-r[1][0]<.03))pairs.push([r[0][0],i,r[0][1]])});
+ const used=new Set();pairs.sort((a,b)=>b[0]-a[0]).forEach(([,i,s])=>{if(!used.has(s.id)){used.add(s.id);pick[i]=s}});return pick}
+$("bIn").onchange=()=>{bFiles=[...$("bIn").files];if(!bFiles.length)return;
+ const pick=matchFiles(bFiles),songs=Object.values(lib.songs).sort((a,b)=>a.title.localeCompare(b.title,"el"));
+ $("bRows").innerHTML=bFiles.map((f,i)=>{const p=pick[i],sel=p&&!p.audio?p.id:"";return `<div class="brow"><span>${esc(f.name)}</span><select data-f="${i}" aria-label="Τραγούδι για το ${esc(f.name)}"><option value="">Μην το βάλεις</option>${songs.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?"selected":""}>${esc(s.title)}${s.artist?", "+esc(s.artist):""}${s.audio?" (έχει playback)":""}</option>`).join("")}</select><small>${p?.audio?`Το «${esc(p.title)}» έχει ήδη playback. Διάλεξέ το αν θέλεις να το αλλάξεις.`:p?"":"Δεν βρήκα τραγούδι. Διάλεξε εσύ."}</small></div>`}).join("");
+ const n=pick.filter(p=>p&&!p.audio).length;bulkMsg(`Ταίριαξαν ${n} από ${bFiles.length} αρχεία.`);$("bGo").hidden=false;$("bulk").showModal()};
+function bulkMsg(m,bad){$("bMsg").textContent=m;$("bMsg").style.color=bad?"var(--bad)":""}
+let bBusy=false;
+$("bGo").onclick=async()=>{
+ const jobs=[...$("bRows").querySelectorAll("select")].filter(x=>x.value).map(x=>[bFiles[x.dataset.f],x.value]);
+ if(!jobs.length){bulkMsg("Δεν διάλεξες τραγούδι για κανένα αρχείο.",true);return}
+ const ids=jobs.map(j=>j[1]),twice=ids.find((x,i)=>ids.indexOf(x)!==i);
+ if(twice){bulkMsg(`Το «${lib.songs[twice].title}» είναι σε δύο αρχεία. Άφησε μόνο το ένα.`,true);return}
+ bBusy=true;$("bGo").disabled=$("bNo").disabled=true;$("bRows").inert=true;let done=0,full=false;const bad=[];
+ for(const [f,id] of jobs){
+  bulkMsg(`Βάζω ${done+bad.length+1} από ${jobs.length}…`);
+  let dur;try{dur=await probe(f)}catch{bad.push(f.name);continue}
+  const s=lib.songs[id];s.audio={name:f.name,dur};s.tr=wrap(s.tr-(s.ptr||0));s.ptr=0;
+  if(!await commit(a=>{a.put(new Blob([f],{type:f.type}),id);a.delete(id+"~")})){full=true;break}
+  done++}
+ bBusy=false;$("bGo").disabled=$("bNo").disabled=false;$("bRows").inert=false;$("bGo").hidden=true;render();
+ bulkMsg(`Μπήκαν ${done} από ${jobs.length} playback.`+(bad.length?" Δεν παίζουν: "+bad.join(", ")+".":"")+(full?" Σταμάτησα γιατί δεν έγινε η αποθήκευση. Ίσως γέμισε ο δίσκος.":""),bad.length||full)};
+$("bNo").onclick=()=>$("bulk").close();$("bulk").oncancel=e=>{if(bBusy)e.preventDefault()};
+
+const fadeOptions=v=>[0,...Array.from({length:14},(_,i)=>i+2)].map(n=>`<option value="${n}" ${n===(v||0)?"selected":""}>${n?n+" δευτ.":"Χωρίς"}</option>`).join("");
+function setOption(l,k,v){l[k]=v;if(k==="over"&&v)l.auto=true;if(k==="auto"&&!v)l.over=0} // an overlap needs the automatic next song
+const signed=n=>(n>0?"+":"")+n;
+const toneOf=s=>s.audio?s.ptr||0:s.tr;
+
+/* ---------- library screens ---------- */
+const cur=()=>view&&(view.t==="f"?lib.folders:lib.programs).find(x=>x.id===view.id);
+function go(t,id){if(dirty&&!confirm("Έχεις αλλαγές που δεν αποθήκευσες. Να χαθούν;"))return;dirty=false;view=t?{t,id}:null;render()}
+function render(){
+ const nav=(t,a)=>a.map(x=>`<button class="nav ${view?.t===t&&view.id===x.id?"on":""}" data-go="${t}" data-id="${esc(x.id)}"><span>${esc(x.name)}</span><span>${x.songs.length}</span></button>`).join("");
+ $("side").innerHTML=`<h1>Τα τραγούδια μου</h1>
+ <div><h2>Φάκελοι <button class="quiet" data-act="newF">Νέος</button></h2>${nav("f",lib.folders)}</div>
+ <div><h2>Προγράμματα live <button class="quiet" data-act="newP">Νέο</button></h2>${nav("p",lib.programs)}</div>
+ <div class="foot"><small id="prepNote" role="status" style="color:var(--dim);padding:0 8px">${esc(prepNote)}</small><button data-act="backup">Αντίγραφο ασφαλείας</button><button class="quiet" data-act="restore">Επαναφορά από αντίγραφο</button></div>`;
+ const c=cur();$("app").classList.toggle("sel",!!c);
+ if(!c){$("main").innerHTML='<p class="empty">Διάλεξε έναν φάκελο ή ένα πρόγραμμα.</p>';return}
+ const P=view.t==="p",songs=c.songs.map(i=>lib.songs[i]);
+ const tot=songs.reduce((a,s)=>a+(s.audio&&isFinite(s.audio.dur)?s.audio.dur:0),0),miss=songs.filter(s=>!s.audio).length;
+ $("main").innerHTML=`<div class="head"><button class="back" data-act="home">Πίσω</button><h2>${esc(c.name)}</h2>
+ ${P?`<button class="primary" data-act="live" ${songs.length?"":"disabled"}>Ξεκίνα live</button><button data-act="pick">Πρόσθεσε τραγούδια</button>`:'<button class="primary" data-act="paste">Επικόλληση τραγουδιού</button><button data-act="newS">Νέο τραγούδι</button>'}
+ <button data-act="bulk">Πρόσθεσε πολλά playback</button>
+ <button class="quiet" data-act="rename">Μετονομασία</button><button class="quiet danger" data-act="delList">Διαγραφή</button></div>
+ <p class="sub">${count(songs.length)}${tot?", playback "+fmt(tot):""}${P&&miss?`, ${miss} χωρίς playback`:""}</p>
+ <div class="opts"><label class="check"><input type="checkbox" id="auto" ${c.auto?"checked":""}> Όταν τελειώνει ένα τραγούδι, να ξεκινά αμέσως το επόμενο</label><label class="check">Fade in και fade out <select id="fade" style="width:auto">${fadeOptions(c.fade)}</select></label><label class="check">Επικάλυψη: το επόμενο ξεκινά πριν τελειώσει το προηγούμενο <select id="over" style="width:auto">${fadeOptions(c.over)}</select></label></div>
+ <div id="rows">${songs.map((s,i)=>`<div class="row" data-i="${i}"><button class="grip" aria-label="Σειρά ${i+1}. Σύρε ή πάτα τα βέλη πάνω και κάτω" title="Σύρε για να αλλάξεις σειρά">⠿ ${i+1}</button>
+ <button class="open" data-act="open" data-i="${i}"><b>${esc(s.title)}</b><small class="${P&&!s.audio?"none":""}">${esc([s.artist,s.key&&trans(s.key,s.tr),toneOf(s)&&"τόνος "+signed(toneOf(s))].filter(Boolean).map(x=>x+" · ").join(""))}${s.audio?"playback "+fmt(s.audio.dur):"χωρίς playback"}</small></button>
+ <button class="quiet" data-act="edit" data-i="${i}">Άλλαξε</button>${P?`<button class="quiet danger" data-act="unlist" data-i="${i}">Βγάλε</button>`:""}</div>`).join("")}</div>
+ ${songs.length?"":`<p class="empty">${P?"Πρόσθεσε τραγούδια από τους φακέλους σου, με τη σειρά που θα τα παίξεις.":"Ο φάκελος είναι άδειος. Στη σελίδα ενός τραγουδιού στο kithara.to πάτα Ctrl+A και Ctrl+C, και μετά εδώ «Επικόλληση τραγουδιού». Ή πάτα «Νέο τραγούδι» για να το γράψεις μόνος σου."}</p>`}`;
+}
+let nameCb;
+function askName(title,val,cb){$("nTitle").textContent=title;$("nIn").value=val;nameCb=cb;$("namer").returnValue="";$("namer").showModal();$("nIn").select()}
+$("nNo").onclick=()=>$("namer").close("");
+$("namer").onclose=()=>{const v=$("nIn").value.trim();if($("namer").returnValue==="ok"&&v)nameCb(v)};
+
+const acts={
+ home:()=>go(),
+ newF:()=>askName("Όνομα φακέλου","",async n=>{const f={id:uid(),name:n,songs:[]};lib.folders.push(f);if(await commit())go("f",f.id)}),
+ newP:()=>askName("Όνομα προγράμματος","",async n=>{const p={id:uid(),name:n,songs:[],auto:false};lib.programs.push(p);if(await commit())go("p",p.id)}),
+ rename:()=>askName("Νέο όνομα",cur().name,async n=>{cur().name=n;await commit();render()}),
+ async delList(){const c=cur();
+  if(view.t==="p"){if(!confirm(`Να διαγραφεί το πρόγραμμα «${c.name}»; Τα τραγούδια μένουν στους φακέλους τους.`))return;lib.programs=lib.programs.filter(x=>x!==c);await commit()}
+  else{if(!confirm(`Να διαγραφεί ο φάκελος «${c.name}» μαζί με ${count(c.songs.length)}; Δεν αναιρείται.`))return;const ids=[...c.songs];lib.folders=lib.folders.filter(x=>x!==c);ids.forEach(drop);await commit(a=>ids.forEach(i=>{a.delete(i);a.delete(i+"~")}))}
+  view=null;render()},
+ newS:()=>editor(null),
+ paste:openPaster,
+ bulk(){if(!Object.keys(lib.songs).length){toast("Βάλε πρώτα τραγούδια και μετά τα playback.");return}$("bIn").value="";$("bIn").click()},
+ edit:i=>editor(cur().songs[i]),
+ open:i=>stage(cur(),+i),
+ live:()=>stage(cur(),0),
+ async unlist(i){cur().songs.splice(i,1);await commit();render()},
+ pick(){$("pq").value="";picker();$("picker").showModal()},
+ backup,restore
+};
+function drop(id){delete lib.songs[id];for(const l of [...lib.folders,...lib.programs])l.songs=l.songs.filter(x=>x!==id)}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.go)go(b.dataset.go,b.dataset.id);else if(acts[b.dataset.act])acts[b.dataset.act](b.dataset.i)});
+$("main").addEventListener("change",async e=>{const k=e.target.id;if(!["auto","fade","over"].includes(k))return;setOption(cur(),k,k==="auto"?e.target.checked:+e.target.value);await commit();render()});
+
+/* order: drag with mouse or finger, or arrow keys on the handle */
+let drag=null;
+$("main").addEventListener("pointerdown",e=>{const g=e.target.closest(".grip");if(!g)return;drag=g.closest(".row");drag.classList.add("drag");e.preventDefault();g.focus()});
+addEventListener("pointermove",e=>{if(!drag)return;const R=[...$("rows").children].filter(r=>r!==drag);
+ const before=R.find(r=>{const b=r.getBoundingClientRect();return e.clientY<b.top+b.height/2})||null;if(drag.nextElementSibling!==before)$("rows").insertBefore(drag,before);
+ const m=$("main").getBoundingClientRect();if(e.clientY<m.top+50)$("main").scrollTop-=10;if(e.clientY>m.bottom-50)$("main").scrollTop+=10});
+async function endDrag(){if(!drag)return;drag=null;const c=cur(),o=[...$("rows").children].map(r=>c.songs[r.dataset.i]);if(o.some((x,i)=>x!==c.songs[i])){c.songs=o;await commit()}render()}
+addEventListener("pointerup",endDrag);addEventListener("pointercancel",endDrag);
+$("main").addEventListener("keydown",async e=>{const g=e.target.closest(".grip"),d={ArrowUp:-1,ArrowDown:1}[e.key];if(!g||!d)return;e.preventDefault();
+ const i=+g.closest(".row").dataset.i,j=i+d,s=cur().songs;if(j<0||j>=s.length)return;[s[i],s[j]]=[s[j],s[i]];await commit();render();$("rows").children[j].querySelector(".grip").focus()});
+
+/* picker */
+const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function picker(){const q=norm($("pq").value),p=cur();
+ $("plist").innerHTML=lib.folders.map(f=>{const s=f.songs.map(i=>lib.songs[i]).filter(s=>norm(s.title+" "+s.artist).includes(q));
+  return s.length?`<h3>${esc(f.name)}</h3>`+s.map(s=>`<button data-add="${esc(s.id)}" class="${p.songs.includes(s.id)?"on":""}">${esc(s.title)}${s.artist?", "+esc(s.artist):""}${p.songs.includes(s.id)?" (μέσα)":""}</button>`).join(""):""}).join("")||'<p class="empty">Δεν βρέθηκαν τραγούδια.</p>'}
+$("pq").oninput=picker;
+$("plist").onclick=async e=>{const b=e.target.closest("[data-add]");if(!b)return;const id=b.dataset.add;if(cur().songs.includes(id)&&!confirm("Είναι ήδη στο πρόγραμμα. Να μπει και δεύτερη φορά;"))return;cur().songs.push(id);await commit();const y=$("plist").scrollTop;picker();$("plist").scrollTop=y;render()};
+$("pDone").onclick=()=>$("picker").close();
+
+/* ---------- editor ---------- */
+function probe(file){return new Promise((ok,no)=>{const a=new Audio(),u=URL.createObjectURL(file);a.preload="metadata";a.onloadedmetadata=()=>{ok(a.duration);URL.revokeObjectURL(u)};a.onerror=()=>{no();URL.revokeObjectURL(u)};a.src=u})}
+function editor(id,preset){
+ const s=id?lib.songs[id]:{title:"",artist:"",key:"",notes:"",text:"",...preset};
+ const home=id?lib.folders.find(f=>f.songs.includes(id)).id:homeFolder().id;
+ let file=null,dur=0,removed=false;
+ $("main").innerHTML=`<div class="head"><h2>${id?"Αλλαγή τραγουδιού":"Νέο τραγούδι"}</h2><button class="primary" id="eSave">Αποθήκευση</button><button id="eNo">Άκυρο</button>${id?'<button class="quiet danger" id="eDel">Διαγραφή</button>':""}</div><br>
+ <div class="edit"><div class="form">
+ <label><span>Τίτλος</span><input id="eT" value="${esc(s.title)}"></label>
+ <div class="two"><label><span>Καλλιτέχνης</span><input id="eA" value="${esc(s.artist)}"></label><label><span>Τόνος</span><input id="eK" value="${esc(s.key)}" placeholder="π.χ. Am"></label></div>
+ <label><span>Φάκελος</span><select id="eF">${lib.folders.map(f=>`<option value="${esc(f.id)}" ${f.id===home?"selected":""}>${esc(f.name)}</option>`).join("")}</select></label>
+ <label><span>Αρχείο playback (mp3, wav, m4a)</span><input type="file" id="eP" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"></label>
+ <p class="hint"><span id="ePn"></span> <button class="quiet danger" id="ePx">Αφαίρεση playback</button></p>
+ <label><span>Σημείωση για το live</span><input id="eN" value="${esc(s.notes)}" placeholder="π.χ. κάπο 2, μπαίνω μετά την εισαγωγή"></label>
+ <label><span>Στίχοι και συγχορδίες</span><textarea id="eX" spellcheck="false">${"\n"+esc(s.text)}</textarea></label>
+ <p class="hint">Γράψε τις συγχορδίες σε γραμμή πάνω από τον στίχο ή μέσα στον στίχο, π.χ. [Am]. Για τίτλο μέρους γράψε [Ρεφρέν] σε δική του γραμμή.</p>
+ </div><div class="preview" id="ePv"></div></div>`;
+ const pv=()=>$("ePv").innerHTML=$("eX").value.trim()?sheetHtml($("eX").value,0):'<p class="empty">Εδώ θα βλέπεις πώς θα φαίνεται το τραγούδι.</p>';
+ const pn=()=>{const n=file?file.name:(!removed&&s.audio?.name);$("ePn").textContent=n?"Playback: "+n:"Δεν έχει playback.";$("ePx").hidden=!n};
+ pv();pn();dirty=false;$("main").scrollTop=0;if(!id)$("eT").focus();
+ $("main").querySelector(".form").oninput=()=>{dirty=true;pv()};
+ $("eP").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dur=await probe(f);file=f;removed=false}catch{toast("Ο browser δεν μπορεί να παίξει αυτό το αρχείο. Δοκίμασε mp3.");e.target.value=""}pn()};
+ $("ePx").onclick=()=>{file=null;removed=true;dirty=true;$("eP").value="";pn()};
+ $("eNo").onclick=()=>go(view?.t,view?.id);
+ if(id)$("eDel").onclick=async()=>{if(!confirm(`Να διαγραφεί το «${s.title}» από παντού; Δεν αναιρείται.`))return;drop(id);await commit(a=>{a.delete(id);a.delete(id+"~")});dirty=false;render()};
+ $("eSave").onclick=async()=>{
+  const title=$("eT").value.trim();if(!title){toast("Γράψε τίτλο.");$("eT").focus();return}
+  const n={tr:0,ptr:0,speed:12,vol:1,audio:null,...s,id:id||uid(),title,artist:$("eA").value.trim(),key:$("eK").value.trim(),notes:$("eN").value.trim(),text:$("eX").value};
+  if(file)n.audio={name:file.name,dur};else if(removed)n.audio=null;
+  if(file||removed){n.tr=wrap(n.tr-(n.ptr||0));n.ptr=0}
+  const to=$("eF").value;lib.songs[n.id]=n;
+  if(!id||to!==home){if(id){const h=lib.folders.find(f=>f.id===home);h.songs=h.songs.filter(x=>x!==id)}lib.folders.find(f=>f.id===to).songs.push(n.id)}
+  if(await commit(a=>{if(file)a.put(new Blob([file],{type:file.type}),n.id);else if(removed)a.delete(n.id);if(file||removed)a.delete(n.id+"~")})){dirty=false;render();toast("Αποθηκεύτηκε.")}
+ };
+}
+addEventListener("beforeunload",e=>{if(dirty||!au.paused||tail)e.preventDefault()});
+
+/* ---------- playback pitch ----------
+   s.ptr = semitones applied to the playback, s.tr = semitones applied to the chords.
+   The shifted track is rendered before it plays and kept under "<song id>~". */
+const wrap=n=>((n+18)%12)-6;
+function pitchWorker(){onmessage=e=>{
+ const {ch,semis,rate}=e.data,r=2**(semis/12),len=ch[0].length,N=4096,H=N/2,S=512,D=4,P=N+S;
+ const X=ch.map(c=>{const p=new Float32Array(len+P*3);p.set(c,P);return p}),T=X[0].length;
+ const mono=new Float32Array(T);for(const x of X)for(let i=0;i<T;i++)mono[i]+=x[i];
+ const low=new Float32Array(Math.floor(T/D));for(let i=0;i<low.length;i++){let a=0;for(let k=0;k<D;k++)a+=mono[i*D+k];low[i]=a}
+ const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+ // 1. stretch time by r (WSOLA): each frame is taken where it best continues the previous one
+ const K=Math.floor((T-N-S-1)*r/H),Y=X.map(()=>new Float32Array((K+2)*H+N));
+ const score=(a,p,c,n,st)=>{let xy=0,yy=1e-9;for(let i=0;i<n;i+=st){const y=a[p+i];xy+=y*a[c+i];yy+=y*y}return xy/Math.sqrt(yy)};
+ let prev=0;
+ for(let k=0;k<K;k++){
+  const at=Math.round(k*H/r);let q=at;
+  if(k&&at>=S){const c=prev+H;
+   if(c+H<T){let b=-Infinity,m=at;const cl=Math.round(c/D),al=Math.round(at/D);
+    for(let d=-S/D;d<=S/D;d++){const v=score(low,al+d,cl,H/D,1);if(v>b){b=v;m=(al+d)*D}}
+    b=-Infinity;q=m;for(let d=-D;d<=D;d++){const p=m+d;if(p<0||p+H>T)continue;const v=score(mono,p,c,H,2);if(v>b){b=v;q=p}}}}
+  q=Math.max(0,Math.min(q,T-N));
+  for(let c=0;c<X.length;c++){const x=X[c],y=Y[c],o=k*H;for(let i=0;i<N;i++)y[o+i]+=x[q+i]*win[i]}
+  prev=q;
+ }
+ // 2. resample by r back to the original length (windowed sinc, low-passed when going up)
+ const W=12,F=512,cut=Math.min(1,1/r),tab=new Float32Array((F+1)*2*W);
+ for(let f=0;f<=F;f++){let sum=0;for(let j=0;j<2*W;j++){const t=j-W+1-f/F,u=Math.PI*t*cut,v=(Math.abs(u)<1e-9?1:Math.sin(u)/u)*(Math.abs(t)<W?.5+.5*Math.cos(Math.PI*t/W):0);tab[f*2*W+j]=v;sum+=v}for(let j=0;j<2*W;j++)tab[f*2*W+j]/=sum}
+ const C=X.length,out=new Int16Array(len*C);
+ for(let c=0;c<C;c++){const y=Y[c];for(let i=0;i<len;i++){const p=(P+i-N/2)*r+N/2,b=Math.floor(p),t=Math.round((p-b)*F)*2*W;let a=0;for(let j=0;j<2*W;j++)a+=(y[b-W+1+j]||0)*tab[t+j];out[i*C+c]=Math.max(-1,Math.min(1,a))*32767}}
+ const v=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,"RIFF");v.setUint32(4,36+out.byteLength,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,C,true);v.setUint32(24,rate,true);v.setUint32(28,rate*C*2,true);v.setUint16(32,C*2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,out.byteLength,true);
+ postMessage(new Blob([v.buffer,out.buffer],{type:"audio/wav"}));
+}}
+async function shift(blob,semis){
+ const rate=44100,b=await new OfflineAudioContext(2,1,rate).decodeAudioData(await blob.arrayBuffer());
+ const ch=[];for(let c=0;c<Math.min(2,b.numberOfChannels);c++)ch.push(b.getChannelData(c).slice());
+ const u=URL.createObjectURL(new Blob([`(${pitchWorker})()`],{type:"text/javascript"})),w=new Worker(u);
+ try{return await new Promise((ok,no)=>{w.onmessage=e=>ok(e.data);w.onerror=e=>no(new Error(e.message||"worker"));w.postMessage({ch,semis,rate},ch.map(c=>c.buffer))})}
+ finally{w.terminate();URL.revokeObjectURL(u)}
+}
+const jobs=new Map();let queue=Promise.resolve();
+async function track(s){ // the file to play for this song, in the chosen key
+ const {id,audio:{name,dur}}=s,ptr=s.ptr||0;if(!ptr)return getAudio(id);
+ const c=await getAudio(id+"~");if(c&&c.ptr===ptr&&c.name===name&&c.dur===dur)return c.blob;
+ const key=[id,ptr,name,dur].join("|");
+ if(!jobs.has(key)){
+  const job=queue.then(async()=>{const src=await getAudio(id);if(!src)return;const blob=await shift(src,ptr);
+   if(lib.songs[id]?.ptr===ptr)try{await req(db.transaction("audio","readwrite").objectStore("audio").put({ptr,name,dur,blob},id+"~"))}catch{} // no room to keep it: it still plays now
+   return blob}).finally(()=>jobs.delete(key));
+  jobs.set(key,job);queue=job.catch(()=>{});
+ }
+ return jobs.get(key);
+}
+
+/* ---------- equal loudness: every playback is measured once and turned down to the same level ---------- */
+const LEVEL=-18; // LUFS; the app can only turn files down, so this sits below normal recordings
+const measuring=new Map(),unmeasured=new Set();
+async function measure(blob){ // integrated loudness: K-weighting, 400 ms blocks, gated (as in ITU-R BS.1770)
+ const rate=44100,b=await new OfflineAudioContext(2,1,rate).decodeAudioData(await blob.arrayBuffer());
+ const o=new OfflineAudioContext(Math.min(2,b.numberOfChannels),b.length,rate),src=o.createBufferSource(),hs=o.createBiquadFilter(),hp=o.createBiquadFilter();
+ src.buffer=b;hs.type="highshelf";hs.frequency.value=1500;hs.gain.value=4;hp.type="highpass";hp.frequency.value=38;hp.Q.value=-6;
+ src.connect(hs).connect(hp).connect(o.destination);src.start();const y=await o.startRendering();
+ const n=Math.round(rate*.4),P=[];
+ for(let i=0;i+n<=y.length||i===0;i+=n){let e=0;for(let c=0;c<y.numberOfChannels;c++){const x=y.getChannelData(c),z=Math.min(x.length,i+n);for(let k=i;k<z;k++)e+=x[k]*x[k]}if(y.numberOfChannels===1)e*=2;P.push(e/n)}
+ const lu=p=>-.691+10*Math.log10(p),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+ const loud=P.filter(p=>p>0&&lu(p)>-70);if(!loud.length)return null;
+ const gate=lu(avg(loud))-10;return lu(avg(loud.filter(p=>lu(p)>gate)));
+}
+function loudness(id){ // measures a song's playback if needed and remembers the result; never fails
+ const a=lib.songs[id]?.audio;if(!a||a.lufs!=null||unmeasured.has(id+a.name))return Promise.resolve(true);
+ if(!measuring.has(id))measuring.set(id,(async()=>{
+  let v=null;try{v=await measure(await getAudio(id))}catch{}
+  const now=lib.songs[id]?.audio;if(v==null||!isFinite(v)){unmeasured.add(id+a.name);return true}
+  if(!now||now.name!==a.name||now.dur!==a.dur)return true;
+  now.lufs=Math.round(v*10)/10;return commit()})().finally(()=>measuring.delete(id)));
+ return measuring.get(id);
+}
+const evenGain=s=>s.audio?.lufs!=null?Math.min(1,10**((LEVEL-s.audio.lufs)/20)):1;
+let preparing=false,again=false,prepNote="";
+function note(t){prepNote=t;if($("prepNote"))$("prepNote").textContent=t}
+async function measureAll(){ // in the background, but never while music plays
+ if(preparing){again=true;return}preparing=true;
+ do{again=false;const ids=Object.keys(lib.songs).filter(i=>lib.songs[i].audio&&(lib.songs[i].audio.lufs==null||lib.songs[i].ptr));let n=0;
+  for(const id of ids){while(!au.paused||tail)await new Promise(r=>setTimeout(r,2000));
+   note(`Ετοιμάζω playback: ${++n} από ${ids.length}`);if(!await loudness(id))break;
+   const s=lib.songs[id];if(s?.audio&&s.ptr)try{await track(s)}catch{}}
+ }while(again);
+ preparing=false;note("")}
+
+/* ---------- stage ---------- */
+const PLAYERS=[$("au"),$("au2")];let au=PLAYERS[0],tail=null,Q=null,qi=0,url=null,tok=0,scrolling=false,pos=0,armed=0,seeking=false,lock=null,prep=false;
+const song=()=>lib.songs[Q.songs[qi]];
+async function wake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}}
+function stage(list,i){Q=list;$("stage").hidden=false;$("app").inert=true;wake();show(i)}
+function stopTail(){if(!tail)return;const {el,url:u}=tail;tail=null;el.pause();el.removeAttribute("src");el.load();URL.revokeObjectURL(u)}
+function overlapNext(){ // the playing song becomes the tail and the next one starts on the other player
+ tail={el:au,url,id:song().id};url=null;au=PLAYERS.find(p=>p!==tail.el);show(qi+1,true,true)}
+function unload(){au.pause();au.removeAttribute("src");au.load();if(url)URL.revokeObjectURL(url);url=null}
+async function show(i,play,keepTail){
+ const t=++tok;qi=i;armed=0;prep=false;if(!keepTail)stopTail();unload();scrolling=false;pos=0;
+ const s=song();$("sTitle").textContent=s.title;
+ draw();$("sheet").scrollTop=0;$("sheet").focus();
+ const nx=lib.songs[Q.songs[i+1]];$("sUp").textContent=nx?"Επόμενο: "+nx.title:"Τελευταίο τραγούδι";
+ $("sPrev").disabled=i===0;$("sNext").disabled=!nx;
+ const has=!!s.audio;$("sTime").hidden=$("gVol").hidden=$("sPlay").hidden=$("gCh").hidden=!has;$("gSpeed").hidden=has;
+ $("seek").value=0;$("tNow").textContent="0:00";$("tEnd").textContent=has?fmt(s.audio.dur):"";$("vol").value=lib.vol??1;level();
+ scrolling=has;ui();
+ if(has)await cue(t,0,play);
+}
+async function cue(t,at,play){ // load the current song's playback, then get the next one ready
+ const s=song();prep=true;ui();let b;
+ try{[b]=await Promise.all([track(s),loudness(s.id)])}catch(e){if(t===tok){prep=false;ui();toast("Δεν έγινε η αλλαγή τόνου στο playback. Βάλε τον τόνο στο 0 για να παίξει κανονικά.")}return}
+ if(t!==tok)return;prep=false;ui();
+ if(!b){toast("Λείπει το αρχείο playback. Βάλ' το ξανά από το «Άλλαξε».");return}
+ url=URL.createObjectURL(b);au.src=url;if(at)au.currentTime=at;if(play)start();
+ const nx=lib.songs[Q.songs[qi+1]];if(nx?.audio){if(nx.ptr)track(nx).catch(()=>{});loudness(nx.id)}
+}
+let retuneT;
+function retune(){const at=url?au.currentTime:+$("seek").value,t=++tok;stopTail();unload();prep=true;ui();clearTimeout(retuneT);retuneT=setTimeout(()=>{if(t===tok)cue(t,at)},500)}
+function draw(){const s=song();$("sheet").style.fontSize=lib.font+"px";$("sheet").innerHTML=(s.notes?`<div class="note">${esc(s.notes)}</div>`:"")+(s.text.trim()?sheetHtml(s.text,s.tr):'<p class="empty">Δεν έχει στίχους ακόμα.</p>');const sg=n=>(n>0?"+":"")+n;$("oTr").textContent=sg(s.audio?s.ptr||0:s.tr);$("oCh").textContent=sg(wrap(s.tr-(s.ptr||0)));
+ $("sInfo").textContent=[`${qi+1} από ${Q.songs.length}`,s.artist,s.key&&"τόνος "+trans(s.key,s.tr)].filter(Boolean).join(" · ");$("oSpeed").textContent=s.speed}
+function ui(){$("sPlay").textContent=prep?"Ετοιμάζω…":au.paused?"Παίξε":"Παύση";$("sPlay").disabled=prep;$("sScroll").classList.toggle("on",scrolling);$("sScroll").setAttribute("aria-pressed",scrolling);$("sAuto").classList.toggle("on",!!Q?.auto);$("sAuto").setAttribute("aria-pressed",!!Q?.auto);$("sFade").value=Q?.fade||0;$("sOver").value=Q?.over||0}
+$("sFade").innerHTML=$("sOver").innerHTML=fadeOptions(0);
+function level(){ // one volume for all songs, times the equal-loudness gain, shaped by the fade at the start and the end of the track
+ if(!Q)return;
+ const set=(el,s,loaded)=>{let g=1;const d=el.duration,f=Math.min(Q.fade||0,isFinite(d)?d/3:Infinity);
+  if(f&&loaded){g=Math.min(1,el.currentTime/f,isFinite(d)?(d-el.currentTime)/f:1);g=Math.max(0,g)**(Q.over?.5:1.5)} // equal power while two songs overlap
+  el.volume=(lib.vol??1)*(s?evenGain(s):1)*g};
+ set(au,song(),!!url);if(tail)set(tail.el,lib.songs[tail.id],true)}
+setInterval(()=>{if(!Q||au.paused&&!tail)return;if(Q.fade)level();
+ const d=au.duration;if(Q.auto&&Q.over&&url&&!tail&&!seeking&&!au.paused&&isFinite(d)&&d-au.currentTime<=Math.min(Q.over,d/2)&&lib.songs[Q.songs[qi+1]]?.audio)overlapNext()},40);
+async function listOption(k,v){setOption(Q,k,v);const l=[...lib.folders,...lib.programs].find(x=>x.id===Q.id);if(l)setOption(l,k,v);level();ui();$("sheet").focus();await commit()}
+function start(){level();tail?.el.play().catch(()=>{});au.play().catch(e=>{if(e.name!=="AbortError")toast("Δεν ξεκίνησε το playback: "+e.message)})}
+function toggle(){if(!song().audio){scrolling=!scrolling;ui();return}if(!url){stopTail();return}if(au.paused)start();else{au.pause();tail?.el.pause()}}
+function step(d){const j=qi+d;if(j<0||j>=Q.songs.length)return;
+ if(!au.paused&&Date.now()-armed>2500){armed=Date.now();toast("Παίζει μουσική. Πάτα ξανά για αλλαγή τραγουδιού.");return}show(j)}
+function closeStage(){if(!au.paused&&!confirm("Παίζει μουσική. Να σταματήσει;"))return;tok++;stopTail();unload();scrolling=false;$("stage").hidden=true;$("app").inert=false;Q=null;lock?.release().catch(()=>{});lock=null;if(document.fullscreenElement)document.exitFullscreen();render()}
+for(const el of PLAYERS){
+el.onplay=el.onpause=ui;
+el.ontimeupdate=()=>{if(el!==au||!Q||!url||seeking)return;$("seek").value=au.currentTime;$("tNow").textContent=fmt(au.currentTime)};
+el.onloadedmetadata=()=>{if(el!==au)return;$("seek").max=au.duration;$("tEnd").textContent=fmt(au.duration)};
+el.onerror=()=>{if(el===au&&url)toast("Το αρχείο playback δεν παίζει.")};
+el.onended=()=>{if(el!==au){if(tail?.el===el)stopTail();return}if(Q&&qi+1<Q.songs.length&&(Q.auto||lib.programs.some(p=>p.id===Q.id)))show(qi+1,!!Q.auto);else ui()}}
+$("sAuto").onclick=()=>listOption("auto",!Q.auto);$("sFade").onchange=e=>listOption("fade",+e.target.value);$("sOver").onchange=e=>listOption("over",+e.target.value);
+$("seek").oninput=()=>{seeking=true;$("tNow").textContent=fmt(+$("seek").value)};
+$("seek").onchange=()=>{au.currentTime=+$("seek").value;seeking=false;level()};
+$("vol").oninput=()=>{lib.vol=+$("vol").value;level()};$("vol").onchange=()=>commit();
+$("sPlay").onclick=toggle;$("sPrev").onclick=()=>step(-1);$("sNext").onclick=()=>step(1);$("sClose").onclick=closeStage;
+$("sMore").onclick=()=>$("sMore").setAttribute("aria-expanded",$("stage").classList.toggle("more"));
+$("sScroll").onclick=()=>{scrolling=!scrolling;ui()};
+$("sFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast("Η πλήρης οθόνη δεν υποστηρίζεται εδώ."));
+$("stage").addEventListener("click",async e=>{const d=e.target.closest("button")?.dataset;if(!d)return;const s=song0();if(!s)return;
+ if(d.tr){
+  if(s.audio){if(!au.paused){toast("Κάνε παύση πρώτα για να αλλάξεις τόνο.");return}
+   const p=(s.ptr||0)+ +d.tr;if(Math.abs(p)>6){toast("Μέχρι 6 ημιτόνια πάνω ή κάτω.");return}s.ptr=p;retune()}
+  s.tr=wrap(s.tr+ +d.tr);draw();if(await commit(a=>{if(s.audio&&!s.ptr)a.delete(s.id+"~")}))toast("Αποθηκεύτηκε ο τόνος: "+signed(toneOf(s)));return}
+ else if(d.ch){s.tr=wrap(s.tr+ +d.ch);draw()}
+ else if(d.fs){lib.font=Math.min(60,Math.max(14,lib.font+ +d.fs));draw()}
+ else if(d.sp){s.speed=Math.min(90,Math.max(3,s.speed+ +d.sp));draw()}
+ else return;await commit()});
+const song0=()=>Q&&song();
+document.addEventListener("keydown",e=>{if(!Q||e.ctrlKey||e.altKey||e.metaKey||e.target.type==="range"||e.target.tagName==="SELECT")return;
+ const f={" ":toggle,ArrowRight:()=>step(1),PageDown:()=>step(1),ArrowLeft:()=>step(-1),PageUp:()=>step(-1)}[e.key];
+ if(f){e.preventDefault();if(!e.repeat){if(e.target.tagName==="BUTTON")$("sheet").focus();f()}}});
+let lastT=0;
+function tick(t){const dt=Math.min(.1,(t-lastT)/1000);lastT=t;
+ if(Q&&scrolling){const el=$("sheet"),max=el.scrollHeight-el.clientHeight,s=song();if(Math.abs(el.scrollTop-pos)>2)pos=el.scrollTop;
+  let v=0;if(!s.audio)v=s.speed;else if(!au.paused&&isFinite(au.duration))v=(max-pos)/Math.max(1,au.duration*.95-au.currentTime);
+  if(v>0&&pos<max){pos=Math.min(max,pos+v*dt);el.scrollTop=pos}}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+document.addEventListener("visibilitychange",async()=>{if(document.hidden||!db||!lib)return;if(Q){wake();return}
+ const l=await readLib();if(l&&l.rev>lib.rev&&!dirty&&!$("eSave")){lib=l;if(view&&!cur())view=null;render()}});
+
+/* ---------- backup: "TRAG1" + 12-digit header length + JSON + audio bytes ---------- */
+async function backup(){
+ toast("Ετοιμάζω το αντίγραφο…");const list=[],blobs=[];
+ for(const s of Object.values(lib.songs))if(s.audio){const b=await getAudio(s.id);if(b){list.push({id:s.id,size:b.size,type:b.type});blobs.push(b)}}
+ const head=new TextEncoder().encode(JSON.stringify({lib,audio:list}));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["TRAG1",String(head.length).padStart(12,"0"),head,...blobs]));
+ const d=new Date();a.download=`tragoudia-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.backup`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function restore(){if(dirty&&!confirm("Έχεις αλλαγές που δεν αποθήκευσες. Να χαθούν;"))return;
+ const i=document.createElement("input");i.type="file";i.onchange=()=>i.files[0]&&load(i.files[0]);i.click()}
+async function load(f){
+ let h,at;
+ try{const p=await f.slice(0,17).text();if(!p.startsWith("TRAG1"))throw 0;at=17+ +p.slice(5);h=JSON.parse(await f.slice(17,at).text());
+  if(at+h.audio.reduce((a,x)=>a+x.size,0)!==f.size)throw 0;
+  for(const l of [...h.lib.folders,...h.lib.programs])if(!l.songs.every(x=>h.lib.songs[x]))throw 0;
+ }catch{toast("Αυτό το αρχείο δεν είναι σωστό αντίγραφο.");return}
+ if(!confirm(`Το αντίγραφο έχει ${count(Object.keys(h.lib.songs).length)}. Θα αντικαταστήσει όλα όσα έχεις τώρα (${count(Object.keys(lib.songs).length)}). Να συνεχίσω;`))return;
+ const r=lib.rev;lib=h.lib;lib.rev=Math.max(r,lib.rev);
+ const ok=await commit(a=>{a.clear();for(const x of h.audio){a.put(f.slice(at,at+x.size,x.type),x.id);at+=x.size}});
+ dirty=false;view=null;render();if(ok){toast("Η επαναφορά ολοκληρώθηκε.");measureAll()}
+}
+
+(async()=>{
+ try{db=await openDb();lib=await readLib()}catch(e){db=null;$("app").classList.add("sel");$("main").textContent="Αυτή η προεπισκόπηση δεν επιτρέπει αποθήκευση. Άνοιξε το αρχείο σε κανονικό παράθυρο του Chrome ή του Edge.";return}
+ if(!lib){lib={rev:0,font:26,songs:{},folders:[{id:uid(),name:"Λαϊκά",songs:[]}],programs:[{id:uid(),name:"Live",songs:[],auto:false}]};await commit()}
+ navigator.storage?.persist?.();
+ if(location.protocol.startsWith("http")&&"serviceWorker" in navigator){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.append(l);navigator.serviceWorker.register("sw.js").catch(()=>{})}
+ view=innerWidth>800&&lib.folders[0]?{t:"f",id:lib.folders[0].id}:null;render();measureAll();
+})();
+</script>
+</body>
+</html>
