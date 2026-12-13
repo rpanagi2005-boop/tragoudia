@@ -317,7 +317,7 @@ $("bGo").onclick=async()=>{
  bulkMsg(`Μπήκαν ${done} από ${jobs.length} playback.`+(bad.length?" Δεν παίζουν: "+bad.join(", ")+".":"")+(full?" Σταμάτησα γιατί δεν έγινε η αποθήκευση. Ίσως γέμισε ο δίσκος.":""),bad.length||full)};
 $("bNo").onclick=()=>$("bulk").close();$("bulk").oncancel=e=>{if(bBusy)e.preventDefault()};
 
-const fadeOptions=v=>[0,...Array.from({length:14},(_,i)=>i+2)].map(n=>`<option value="${n}" ${n===(v||0)?"selected":""}>${n?n+" δευτ.":"Χωρίς"}</option>`).join("");
+const fadeOptions=v=>[0,.5,.75,...Array.from({length:15},(_,i)=>i+1)].map(n=>`<option value="${n}" ${n===(v||0)?"selected":""}>${n?String(n).replace(".",",")+" δευτ.":"Χωρίς"}</option>`).join("");
 function setOption(l,k,v){l[k]=v;if(k==="over"&&v)l.auto=true;if(k==="auto"&&!v)l.over=0} // an overlap needs the automatic next song
 const signed=n=>(n>0?"+":"")+n;
 const toneOf=s=>s.audio?s.ptr||0:s.tr;
