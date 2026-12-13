@@ -139,10 +139,14 @@ dialog::backdrop{background:#000a}
  </div>
 </section>
 <dialog id="picker"><h3 id="pTitle">Πρόσθεσε τραγούδια</h3><br><input id="pq" type="search" placeholder="Ψάξε τίτλο ή καλλιτέχνη" aria-label="Αναζήτηση"><div id="plist"></div><button id="pDone" class="primary">Τέλος</button></dialog>
-<dialog id="bulk" style="width:min(820px,94vw)"><h3>Πρόσθεσε πολλά playback</h3>
+<dialog id="bulk" style="width:min(820px,94vw)"><h3 id="bTitle">Πρόσθεσε πολλά playback</h3>
  <p class="hint" style="margin:8px 0 12px">Έλεγξε ότι κάθε αρχείο πάει στο σωστό τραγούδι και μετά πάτα «Βάλε τα».</p>
  <div id="bRows" style="max-height:52vh;overflow:auto"></div><p id="bMsg" role="status" style="min-height:1.5em"></p>
  <button class="primary" id="bGo">Βάλε τα</button> <button id="bNo">Κλείσιμο</button></dialog>
+<dialog id="inboxer"><h3>Φάκελος export</h3>
+ <p class="hint" style="margin:8px 0 12px">Διάλεξε τον φάκελο όπου το Audacity βάζει τα export σου. Όταν η εφαρμογή είναι ανοιχτή και μπει εκεί καινούργιο αρχείο, θα σε ρωτήσει σε ποιο τραγούδι να το βάλει. Τα αρχεία του φακέλου δεν αλλάζουν.</p>
+ <p id="iMsg" role="status" style="min-height:1.5em"></p>
+ <button class="primary" id="iPick">Διάλεξε φάκελο</button> <button id="iStop">Αποσύνδεση</button> <button id="iNo">Κλείσιμο</button></dialog>
 <input type="file" id="bIn" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
 <dialog id="paster"><h3>Επικόλληση τραγουδιού</h3>
  <ol id="pHow"><li>Άνοιξε τη σελίδα του τραγουδιού στο kithara.to.</li><li>Πάτα Ctrl+A και μετά Ctrl+C.</li><li>Γύρισε εδώ και πάτα Ctrl+V.</li></ol>
@@ -295,27 +299,66 @@ function matchFiles(files){
  const songs=Object.values(lib.songs),pairs=[],pick=files.map(()=>null);
  files.forEach((f,i)=>{const r=songs.map(s=>[fit(f.name,s),s]).sort((a,b)=>b[0]-a[0]);if(r[0]&&r[0][0]>=.85&&!(r[1]&&r[0][0]-r[1][0]<.03))pairs.push([r[0][0],i,r[0][1]])});
  const used=new Set();pairs.sort((a,b)=>b[0]-a[0]).forEach(([,i,s])=>{if(!used.has(s.id)){used.add(s.id);pick[i]=s}});return pick}
-$("bIn").onchange=()=>{bFiles=[...$("bIn").files];if(!bFiles.length)return;
+$("bIn").onchange=()=>offer([...$("bIn").files]);
+let bFresh=false; // the files come from the export folder: new versions of playbacks, so replacing is the normal case
+const plain=n=>n.replace(/\.[^.]+$/,"").replace(/[_\s]+/g," ").trim();
+const bHint=s=>s?.audio?"Θα πάρει τη θέση του τωρινού playback."+(s.ptr?` Ο τόνος ${signed(s.ptr)} μένει.`:""):"";
+function offer(files,fresh){bFiles=files;bFresh=!!fresh;if(!files.length)return;
+ $("bTitle").textContent=fresh?"Καινούργιο export":"Πρόσθεσε πολλά playback";
  const pick=matchFiles(bFiles),songs=Object.values(lib.songs).sort((a,b)=>a.title.localeCompare(b.title,"el"));
- $("bRows").innerHTML=bFiles.map((f,i)=>{const p=pick[i],sel=p&&!p.audio?p.id:"";return `<div class="brow"><span>${esc(f.name)}</span><select data-f="${i}" aria-label="Τραγούδι για το ${esc(f.name)}"><option value="">Μην το βάλεις</option>${songs.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?"selected":""}>${esc(s.title)}${s.artist?", "+esc(s.artist):""}${s.audio?" (έχει playback)":""}</option>`).join("")}</select><small>${p?.audio?`Το «${esc(p.title)}» έχει ήδη playback. Διάλεξέ το αν θέλεις να το αλλάξεις.`:p?"":"Δεν βρήκα τραγούδι. Διάλεξε εσύ."}</small></div>`}).join("");
- const n=pick.filter(p=>p&&!p.audio).length;bulkMsg(`Ταίριαξαν ${n} από ${bFiles.length} αρχεία.`);$("bGo").hidden=false;$("bulk").showModal()};
+ $("bRows").innerHTML=bFiles.map((f,i)=>{const p=pick[i],sel=p&&(fresh||!p.audio)?p.id:"";return `<div class="brow"><span>${esc(f.name)}</span><select data-f="${i}" aria-label="Τραγούδι για το ${esc(f.name)}"><option value="">Μην το βάλεις</option>${fresh&&homeFolder()?`<option value="+">Νέο τραγούδι: ${esc(plain(f.name))}</option>`:""}${songs.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?"selected":""}>${esc(s.title)}${s.artist?", "+esc(s.artist):""}${s.audio?" (έχει playback)":""}</option>`).join("")}</select><small>${fresh&&p?bHint(p):p?.audio?`Το «${esc(p.title)}» έχει ήδη playback. Διάλεξέ το αν θέλεις να το αλλάξεις.`:p?"":"Δεν βρήκα τραγούδι. Διάλεξε εσύ."}</small></div>`}).join("");
+ const n=pick.filter(p=>p&&(fresh||!p.audio)).length;bulkMsg(fresh&&files.length===1?"":`Ταίριαξαν ${n} από ${bFiles.length} αρχεία.`);$("bGo").hidden=false;$("bulk").showModal();if(fresh&&n===files.length)$("bGo").focus()}
+$("bRows").onchange=e=>{if(bFresh)e.target.nextElementSibling.textContent=e.target.value==="+"?`Θα μπει στον φάκελο «${homeFolder().name}».`:bHint(lib.songs[e.target.value])};
 function bulkMsg(m,bad){$("bMsg").textContent=m;$("bMsg").style.color=bad?"var(--bad)":""}
 let bBusy=false;
 $("bGo").onclick=async()=>{
  const jobs=[...$("bRows").querySelectorAll("select")].filter(x=>x.value).map(x=>[bFiles[x.dataset.f],x.value]);
  if(!jobs.length){bulkMsg("Δεν διάλεξες τραγούδι για κανένα αρχείο.",true);return}
- const ids=jobs.map(j=>j[1]),twice=ids.find((x,i)=>ids.indexOf(x)!==i);
+ const ids=jobs.map(j=>j[1]).filter(x=>x!=="+"),twice=ids.find((x,i)=>ids.indexOf(x)!==i);
  if(twice){bulkMsg(`Το «${lib.songs[twice].title}» είναι σε δύο αρχεία. Άφησε μόνο το ένα.`,true);return}
- bBusy=true;$("bGo").disabled=$("bNo").disabled=true;$("bRows").inert=true;let done=0,full=false;const bad=[];
- for(const [f,id] of jobs){
+ bBusy=true;$("bGo").disabled=$("bNo").disabled=true;$("bRows").inert=true;let done=0,full=false;const bad=[],put=[];
+ for(let [f,id] of jobs){
   bulkMsg(`Βάζω ${done+bad.length+1} από ${jobs.length}…`);
   let dur;try{dur=await probe(f)}catch{bad.push(f.name);continue}
-  const s=lib.songs[id];s.audio={name:f.name,dur};s.tr=wrap(s.tr-(s.ptr||0));s.ptr=0;
+  if(id==="+"){id=uid();lib.songs[id]={tr:0,ptr:0,speed:12,vol:1,audio:null,title:plain(f.name),artist:"",key:"",notes:"",text:"",id};homeFolder().songs.push(id)}
+  const s=lib.songs[id];if(!(bFresh&&s.audio)){s.tr=wrap(s.tr-(s.ptr||0));s.ptr=0} // an edited export keeps the chosen key
+  s.audio={name:f.name,dur};
   if(!await commit(a=>{a.put(new Blob([f],{type:f.type}),id);a.delete(id+"~")})){full=true;break}
-  done++}
+  done++;put.push(s.title)}
  bBusy=false;$("bGo").disabled=$("bNo").disabled=false;$("bRows").inert=false;$("bGo").hidden=true;render();
- bulkMsg(`Μπήκαν ${done} από ${jobs.length} playback.`+(bad.length?" Δεν παίζουν: "+bad.join(", ")+".":"")+(full?" Σταμάτησα γιατί δεν έγινε η αποθήκευση. Ίσως γέμισε ο δίσκος.":""),bad.length||full)};
+ bulkMsg(`Μπήκαν ${done} από ${jobs.length} playback.`+(bad.length?" Δεν παίζουν: "+bad.join(", ")+".":"")+(full?" Σταμάτησα γιατί δεν έγινε η αποθήκευση. Ίσως γέμισε ο δίσκος.":""),bad.length||full);
+ if(bFresh&&!bad.length&&!full){$("bulk").close();toast("Μπήκε το playback: "+put.join(", "))}if(done)measureAll()};
 $("bNo").onclick=()=>$("bulk").close();$("bulk").oncancel=e=>{if(bBusy)e.preventDefault()};
+/* ---------- export folder: new audio files in it are offered as playbacks ---------- */
+const CANPICK="showDirectoryPicker" in window&&!matchMedia("(pointer:coarse)").matches;
+let inbox=null,inState="off",inLast=new Map(),inScan=false; // inbox: {dir, seen: {file name: size|time}}; state: off, on, ask (permission needed again), lost
+const sig=f=>f.size+"|"+f.lastModified;
+const saveInbox=()=>req(db.transaction("kv","readwrite").objectStore("kv").put(inbox,"inbox"));
+function inboxState(s){if(s===inState)return;inState=s;const b=$("inBtn");if(b){b.textContent=inboxLabel();b.className=inboxClass()}}
+const inboxLabel=()=>inState==="on"?"Φάκελος export: "+inbox.dir.name:inState==="ask"?`Σύνδεσε ξανά τον φάκελο «${inbox.dir.name}»`:inState==="lost"?"Δεν βρίσκω τον φάκελο export":"Σύνδεση με Audacity";
+const inboxClass=()=>inState==="ask"?"primary":inState==="lost"?"danger":"";
+async function inboxFiles(){const out=[];for await(const h of inbox.dir.values())if(h.kind==="file"&&/\.(mp3|wav|m4a|ogg|flac)$/i.test(h.name))try{const f=await h.getFile();if(f.size)out.push(f)}catch{}return out}
+const inboxWait=()=>Q||dirty||bBusy||syncing||drag||document.hidden||$("eSave")||document.querySelector("dialog[open]");
+async function scan(){
+ if(!inbox||inState!=="on"||inScan||inboxWait())return;inScan=true;
+ try{const box=inbox,files=await inboxFiles(),fresh=files.filter(f=>box.seen[f.name]!==sig(f)),ready=fresh.length&&fresh.every(f=>inLast.get(f.name)===sig(f)); // unchanged since the last look: the export has finished
+  inLast=new Map(files.map(f=>[f.name,sig(f)]));
+  if(ready){const copy=[];for(const f of fresh)copy.push(new File([await f.arrayBuffer()],f.name,{type:f.type}));
+   if(!inboxWait()&&inbox===box){for(const f of fresh)box.seen[f.name]=sig(f);offer(copy,true);await saveInbox()}}
+ }catch(e){if(e?.name==="NotFoundError")inboxState("lost");else if(e?.name==="NotAllowedError")inboxState("ask")}
+ finally{inScan=false}}
+setInterval(scan,1500);
+async function openInbox(){
+ if(inState==="ask"){if(await inbox.dir.requestPermission({mode:"read"})==="granted"){inboxState("on");toast("Ο φάκελος συνδέθηκε.")}return}
+ $("iMsg").textContent=inState==="on"?`Συνδεδεμένος φάκελος: ${inbox.dir.name}`:inState==="lost"?`Ο φάκελος «${inbox.dir.name}» δεν υπάρχει πια εκεί που ήταν.`:"";
+ $("iPick").textContent=inbox?"Διάλεξε άλλον φάκελο":"Διάλεξε φάκελο";$("iStop").hidden=!inbox;$("inboxer").showModal()}
+$("iPick").onclick=async()=>{let dir;try{dir=await showDirectoryPicker({id:"export",mode:"read"})}catch(e){if(e.name!=="AbortError")$("iMsg").textContent="Δεν άνοιξε ο φάκελος: "+e.message;return}await useInbox(dir)};
+async function useInbox(dir){inbox={dir,seen:{}};inLast=new Map();
+ try{for(const f of await inboxFiles())inbox.seen[f.name]=sig(f)}catch(e){inbox=null;inState="on";inboxState("off");$("iMsg").textContent="Δεν διαβάζεται ο φάκελος: "+e.message;return}
+ inState="off";inboxState("on");$("inboxer").close();
+ try{await saveInbox();toast(`Ο φάκελος «${dir.name}» συνδέθηκε. Κάνε ένα export.`)}catch{toast("Ο φάκελος συνδέθηκε μόνο μέχρι να κλείσεις την εφαρμογή.")}}
+$("iStop").onclick=async()=>{inbox=null;inboxState("off");$("inboxer").close();await saveInbox().catch(()=>{})};
+$("iNo").onclick=()=>$("inboxer").close();
 
 const fadeOptions=v=>[0,.5,.75,...Array.from({length:15},(_,i)=>i+1)].map(n=>`<option value="${n}" ${n===(v||0)?"selected":""}>${n?String(n).replace(".",",")+" δευτ.":"Χωρίς"}</option>`).join("");
 function setOption(l,k,v){l[k]=v;if(k==="over"&&v)l.auto=true;if(k==="auto"&&!v)l.over=0} // an overlap needs the automatic next song
@@ -330,7 +373,7 @@ function render(){
  $("side").innerHTML=`<h1>Τα τραγούδια μου</h1>
  <div><h2>Φάκελοι <button class="quiet" data-act="newF">Νέος</button></h2>${nav("f",lib.folders)}</div>
  <div><h2>Προγράμματα live <button class="quiet" data-act="newP">Νέο</button></h2>${nav("p",lib.programs)}</div>
- <div class="foot"><small id="prepNote" role="status" style="color:var(--dim);padding:0 8px">${esc(prepNote)}</small><button data-act="sync">Συγχρονισμός</button><button class="quiet" data-act="backup">Αντίγραφο ασφαλείας</button><button class="quiet" data-act="restore">Επαναφορά από αντίγραφο</button></div>`;
+ <div class="foot"><small id="prepNote" role="status" style="color:var(--dim);padding:0 8px">${esc(prepNote)}</small>${CANPICK?`<button id="inBtn" data-act="inbox" class="${inboxClass()}">${esc(inboxLabel())}</button>`:""}<button data-act="sync">Συγχρονισμός</button><button class="quiet" data-act="backup">Αντίγραφο ασφαλείας</button><button class="quiet" data-act="restore">Επαναφορά από αντίγραφο</button></div>`;
  const c=cur();$("app").classList.toggle("sel",!!c);
  if(!c){$("main").innerHTML='<p class="empty">Διάλεξε έναν φάκελο ή ένα πρόγραμμα.</p>';return}
  const P=view.t==="p",songs=c.songs.map(i=>lib.songs[i]);
@@ -368,7 +411,7 @@ const acts={
  live:()=>stage(cur(),0),
  async unlist(i){cur().songs.splice(i,1);await commit();render()},
  pick(){$("pq").value="";picker();$("picker").showModal()},
- backup,restore,sync:openSync
+ backup,restore,sync:openSync,inbox:openInbox
 };
 function drop(id){delete lib.songs[id];for(const l of [...lib.folders,...lib.programs])l.songs=l.songs.filter(x=>x!==id)}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.go)go(b.dataset.go,b.dataset.id);else if(acts[b.dataset.act])acts[b.dataset.act](b.dataset.i)});
@@ -756,6 +799,7 @@ $("syncer").oncancel=e=>{if(syncing)e.preventDefault()};
  try{db=await openDb();const l=await readLib();if(l)adopt(l);await readHave();state=await req(db.transaction("kv").objectStore("kv").get("sync"))||state}catch(e){db=null;$("app").classList.add("sel");$("main").textContent="Αυτή η προεπισκόπηση δεν επιτρέπει αποθήκευση. Άνοιξε το αρχείο σε κανονικό παράθυρο του Chrome ή του Edge.";return}
  if(!lib){lib={rev:0,font:26,songs:{},folders:[{id:uid(),name:"Λαϊκά",songs:[]}],programs:[{id:uid(),name:"Live",songs:[],auto:false}]};await commit()}
  navigator.storage?.persist?.();
+ if(CANPICK)try{inbox=await req(db.transaction("kv").objectStore("kv").get("inbox"))||null;if(inbox)inState=await inbox.dir.queryPermission({mode:"read"})==="granted"?"on":"ask"}catch{inbox=null}
  if(location.protocol.startsWith("http")&&"serviceWorker" in navigator){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.append(l);navigator.serviceWorker.register("sw.js").catch(()=>{})}
  view=innerWidth>800&&lib.folders[0]?{t:"f",id:lib.folders[0].id}:null;render();measureAll();
 })();
